@@ -73,7 +73,7 @@ test.describe('Content the user is not allowed to see', () => {
 
   test('the activity log shows the hidden transmission, but searching leaves it out', async ({ page }) => {
     await openCompanyDialog(page);
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(hiddenTransmission)).toBeVisible();

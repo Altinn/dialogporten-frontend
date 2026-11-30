@@ -23,9 +23,9 @@ test.describe('Testing filter bar', () => {
 
     await page.getByRole('button', { name: 'Legg til filter' }).click();
     await page.getByRole('menuitem', { name: 'Status' }).first().click();
-    await page.getByRole('menuitemcheckbox', { name: 'Avsluttet' }).click();
+    await page.getByRole('option', { name: 'Avsluttet' }).click();
     await expect(page).toHaveURL(/[?&]status=COMPLETED/);
-    await page.getByRole('menuitemcheckbox', { name: 'Avsluttet' }).press('Escape');
+    await page.getByRole('option', { name: 'Avsluttet' }).press('Escape');
 
     await expect(page.getByRole('link', { name: 'Skatten din for 2022' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Søknad om personlig bilskilt' })).toBeVisible();

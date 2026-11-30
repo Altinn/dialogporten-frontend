@@ -45,7 +45,7 @@ test.describe('Dialog builder', () => {
     await expect(page.getByText('Mottaker:')).toContainText('Test Testesen');
 
     await getHeaderAccountButton(page, 'Test Testesen').click();
-    await page.getByRole('menuitem', { name: 'Firma AS' }).click();
+    await page.getByRole('button', { name: 'Firma AS', exact: true }).click();
 
     await expect(page).toHaveURL(/\/dialog-builder\?/);
     await expect(page.getByText('Mottaker:')).toContainText('Firma AS');

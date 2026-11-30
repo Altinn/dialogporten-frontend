@@ -67,7 +67,7 @@ test.describe('Account Alerts - SMS verification flow', () => {
     // Navigate away and back client-side (no full page reload) to confirm the saved
     // setting persists for the remainder of the session. Scoped to the sidebar nav
     // since the breadcrumb has a same-named link that drops the ?mock=true param.
-    const sidebar = page.getByRole('navigation', { name: 'Sidebar' });
+    const sidebar = page.getByRole('navigation', { name: 'Sidemeny' });
     await sidebar.getByRole('link', { name: 'Din profil' }).click();
     await sidebar.getByRole('link', { name: 'Aktører og favoritter' }).click();
     await expect(page.getByRole('heading', { name: PARTIES_HEADING, level: 1 })).toBeVisible();
@@ -127,7 +127,7 @@ test.describe('Account Alerts - Email verification flow', () => {
     // Navigate away and back client-side (no full page reload) to confirm the saved
     // setting persists for the remainder of the session. Scoped to the sidebar nav
     // since the breadcrumb has a same-named link that drops the ?mock=true param.
-    const sidebar = page.getByRole('navigation', { name: 'Sidebar' });
+    const sidebar = page.getByRole('navigation', { name: 'Sidemeny' });
     await sidebar.getByRole('link', { name: 'Din profil' }).click();
     await sidebar.getByRole('link', { name: 'Aktører og favoritter' }).click();
     await expect(page.getByRole('heading', { name: PARTIES_HEADING, level: 1 })).toBeVisible();

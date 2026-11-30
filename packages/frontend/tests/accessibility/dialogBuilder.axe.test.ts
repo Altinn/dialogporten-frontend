@@ -4,13 +4,10 @@ import { baseQueryParams, baseURL } from '../index';
 
 const WCAG_TAGS_CONFIG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const VIOLATION_FILTERS = ['critical', 'serious'];
-const KNOWN_ALTINN_COMPONENTS_A11Y_ISSUES = ['svg-img-alt'];
 
 const expectNoViolations = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
-  const relevantViolations = violations
-    .filter(({ impact }) => VIOLATION_FILTERS.includes(impact ?? ''))
-    .filter(({ id }) => !KNOWN_ALTINN_COMPONENTS_A11Y_ISSUES.includes(id));
+  const relevantViolations = violations.filter(({ impact }) => VIOLATION_FILTERS.includes(impact ?? ''));
   expect(relevantViolations).toEqual([]);
 };
 

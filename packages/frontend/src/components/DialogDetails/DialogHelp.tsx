@@ -13,7 +13,7 @@ export const DialogHelp = (): ReactElement => {
       <Heading size="lg">{t('dialog.help.title')}</Heading>
       <Typography size="sm">
         <a href={getInfoPortalLink('inboxHelp', i18n.language)} className={styles.helpLink}>
-          <QuestionmarkCircleFillIcon className={styles.helpIcon} />
+          <QuestionmarkCircleFillIcon className={styles.helpIcon} aria-hidden="true" />
           {t('dialog.help.understand_link')}
         </a>
       </Typography>

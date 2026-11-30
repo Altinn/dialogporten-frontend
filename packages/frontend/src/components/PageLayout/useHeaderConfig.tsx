@@ -235,6 +235,7 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
     placeholder: t('inbox.search.placeholder'),
     minLength: 3,
     menu: {
+      'aria-label': t('search.autocomplete.label'),
       groups: {
         suggestions: {
           title: '',
