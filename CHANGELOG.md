@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.191.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.190.0...v1.191.0) (2026-11-30)
+
+
+### Features
+
+* **frontend:** fetch excluded attachments and transmissions for dialogs ([#4883](https://github.com/Altinn/dialogporten-frontend/issues/4883)) ([9896305](https://github.com/Altinn/dialogporten-frontend/commit/9896305812911a065ecfea19ef6c2004b6fe5db2))
+
+
+### Bug Fixes
+
+* **a11y:** improve screen reader and keyboard support in the dialog list ([#4877](https://github.com/Altinn/dialogporten-frontend/issues/4877)) ([c478647](https://github.com/Altinn/dialogporten-frontend/commit/c4786477fdc211bd8d24bbeebba2d07a3e5d5b59))
+* **links:** correct info portal links and consolidate link helpers ([#4888](https://github.com/Altinn/dialogporten-frontend/issues/4888)) ([2d0392f](https://github.com/Altinn/dialogporten-frontend/commit/2d0392fbb66213b90201b79ad5e5e0bedf62c0c6))
+
 ## [1.190.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.189.0...v1.190.0) (2026-11-27)
 
 
