@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.191.1](https://github.com/Altinn/dialogporten-frontend/compare/v1.191.0...v1.191.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **a11y:** adapt to accessible altinn-components menus and fix axe tests ([#4891](https://github.com/Altinn/dialogporten-frontend/issues/4891)) ([e175e46](https://github.com/Altinn/dialogporten-frontend/commit/e175e469cc9b52a6747cef367b6be96cbc580991))
+* **deps:** bump react-router to 8.5.3 and glob to 14.0.7 ([#4899](https://github.com/Altinn/dialogporten-frontend/issues/4899)) ([0060868](https://github.com/Altinn/dialogporten-frontend/commit/0060868d53ba51db32e75637b609a03c9a7243bb))
+* **frontend:** show correct search hit counts in account menu and parties overview ([#4900](https://github.com/Altinn/dialogporten-frontend/issues/4900)) ([a8ded7b](https://github.com/Altinn/dialogporten-frontend/commit/a8ded7b8a1a4c2d1bb6581f98457c593e49519b1))
+* **inbox:** keep page heading during search and announce hit count to screen readers ([#4895](https://github.com/Altinn/dialogporten-frontend/issues/4895)) ([6c2c628](https://github.com/Altinn/dialogporten-frontend/commit/6c2c628f0df9818bde349ecf752463e6204d6e8c))
+
 ## [1.191.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.190.0...v1.191.0) (2026-11-30)
 
 
