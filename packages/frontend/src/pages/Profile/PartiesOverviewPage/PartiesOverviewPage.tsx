@@ -394,25 +394,27 @@ export const PartiesOverviewPage = () => {
     }
   }, [currentPage, totalPages]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-map only when the page contents or expansion changes
-  const pagedItems = useMemo((): SettingsListProps['items'] => {
+  const visibleAccounts = useMemo(() => {
     const isCompaniesFilter = filterState?.partyScope?.[0] === 'COMPANIES';
     const search = deferredSearchValue.trim().toLowerCase();
     const endUserMatchesSearch = (a: PartyItemProp) =>
       !search || a.name.toLowerCase().includes(search) || a.id.toLowerCase().includes(search);
-    const visibleAccounts = accounts.filter((a) => {
+    return accounts.filter((a) => {
       if (!a.isCurrentEndUser) return true;
       if (isCompaniesFilter) return false;
       return endUserMatchesSearch(a);
     });
+  }, [accounts, filterState, deferredSearchValue]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-map only when the page contents or expansion changes
+  const pagedItems = useMemo((): SettingsListProps['items'] => {
     const mapped = visibleAccounts.map(mapAccountToPartyListItem);
     return isSearching ? mapped.map((a) => ({ ...a, groupId: 'search' })) : mapped;
-  }, [accounts, isSearching, expandedItem, searchValue, filterState, deferredSearchValue]);
+  }, [visibleAccounts, isSearching, expandedItem, searchValue]);
 
-  const searchGroup = useMemo(
-    () => ({ search: { title: t('search.hits', { count: pagedItems.length }) } }),
-    [pagedItems.length, t],
-  );
+  const hitCount = accountsTotal + (visibleAccounts.some((a) => a.isCurrentEndUser) ? 1 : 0);
+
+  const searchGroup = useMemo(() => ({ search: { title: t('search.hits', { count: hitCount }) } }), [hitCount, t]);
 
   const { pages, prevButtonProps, nextButtonProps } = useDsPagination({
     currentPage,

@@ -148,6 +148,8 @@ export const Inbox = ({ viewType }: InboxProps) => {
     onSelectAccount,
     currentAccountName,
     searchable: accountsSearchable,
+    virtualized: accountsVirtualized,
+    onAccountMenuOpenChange,
   } = useAccounts({
     parties,
     selectedParties,
@@ -391,7 +393,8 @@ export const Inbox = ({ viewType }: InboxProps) => {
               }}
               title={t('parties.change_label')}
               searchable={accountsSearchable}
-              virtualized={accounts.length > 20}
+              virtualized={accountsVirtualized}
+              onOpenChange={onAccountMenuOpenChange}
             />
             {showSubAccountsMenu && (
               <ToolbarMenu
