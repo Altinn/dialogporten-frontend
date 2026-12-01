@@ -444,9 +444,9 @@ export const Inbox = ({ viewType }: InboxProps) => {
           </Toolbar>
         )}
       </div>
-      <div role="status" aria-live="polite" className="ds-sr-only" data-testid="search-results-status">
+      <output aria-live="polite" className="ds-sr-only" data-testid="search-results-status">
         {searchMode && !isLoading && !hideListHeader ? title : ''}
-      </div>
+      </output>
       <SINotice />
       <AlertBanner showAlertBanner={isAlertBannerEnabled && !!alertBannerContent} />
       <AccountNavigator hidden={accountNavigatorHidden} subAccounts={subAccounts} partyIdsOverride={partyIdsOverride} />
