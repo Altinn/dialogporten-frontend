@@ -74,6 +74,8 @@ interface UseAccountsOutput {
   currentAccountName: string;
   accountsTotal: number;
   searchable: boolean;
+  virtualized: boolean;
+  onAccountMenuOpenChange: (open: boolean) => void;
 }
 
 export const useAccounts = ({
@@ -95,6 +97,7 @@ export const useAccounts = ({
   const [searchString, setSearchString] = useState<string>('');
   const queryClient = useQueryClient();
   const SHOW_SEARCH_THRESHOLD = 5;
+  const VIRTUALIZE_THRESHOLD = 20;
 
   const loadingAccountMenuItem: AccountMenuItemProps = {
     id: 'loading-account',
@@ -461,6 +464,21 @@ export const useAccounts = ({
   );
 
   const showSearch = assembledAccounts.length > SHOW_SEARCH_THRESHOLD;
+  const hasSearchQuery = searchString.trim().length > 0;
+
+  const accounts = useMemo(() => {
+    if (!hasSearchQuery) return assembledAccounts;
+    const seen = new Set<string>();
+    return assembledAccounts.filter((account) => {
+      if (seen.has(account.id)) return false;
+      seen.add(account.id);
+      return true;
+    });
+  }, [assembledAccounts, hasSearchQuery]);
+
+  const onAccountMenuOpenChange = useCallback((open: boolean) => {
+    if (!open) setSearchString('');
+  }, []);
 
   const accountSearch = useMemo(
     () =>
@@ -473,6 +491,7 @@ export const useAccounts = ({
             onChange: (event: ChangeEvent<HTMLInputElement>) => {
               setSearchString(event.target.value);
             },
+            onClear: () => setSearchString(''),
             placeholder: t('inbox.search.placeholder'),
           }
         : undefined,
@@ -488,6 +507,8 @@ export const useAccounts = ({
       currentAccountName: '',
       accountsTotal: 0,
       searchable: false,
+      virtualized: false,
+      onAccountMenuOpenChange,
     };
   }
 
@@ -500,12 +521,16 @@ export const useAccounts = ({
       currentAccountName: '',
       accountsTotal: 0,
       searchable: false,
+      virtualized: false,
+      onAccountMenuOpenChange,
     };
   }
 
   return {
-    accounts: assembledAccounts,
+    accounts,
     searchable: showSearch,
+    virtualized: assembledAccounts.length > VIRTUALIZE_THRESHOLD,
+    onAccountMenuOpenChange,
     accountGroups,
     accountSearch,
     onSelectAccount,

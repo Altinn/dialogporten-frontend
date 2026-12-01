@@ -3,8 +3,8 @@ import { appURLProfileParties } from '../..';
 
 const PARTIES_HEADING = 'Aktører og favoritter';
 
-const gotoPartiesOverview = async (page: Page) => {
-  await page.goto(appURLProfileParties);
+const gotoPartiesOverview = async (page: Page, url = appURLProfileParties) => {
+  await page.goto(url);
   await expect(page.getByRole('heading', { name: PARTIES_HEADING, level: 1 })).toBeVisible();
 };
 
@@ -25,6 +25,15 @@ test.describe('Parties Overview Page', () => {
     await expect(page.getByRole('heading', { name: '1 treff', level: 2 })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Firma AS Org. nr. :' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Testbedrift AS Org. nr. :' })).not.toBeVisible();
+  });
+
+  test('search hit count includes matches on every page', async ({ page }) => {
+    await gotoPartiesOverview(page, `${appURLProfileParties}&playwrightId=parties-over-100-mainunits`);
+
+    await page.getByRole('searchbox', { name: 'Søk i aktører' }).fill('storvirksomhet');
+
+    await expect(page.getByRole('heading', { name: '120 treff', level: 2 })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Storvirksomhet \d{3} AS/ })).toHaveCount(50);
   });
 
   test('filtering to persons hides organizations and the deleted-entities switch', async ({ page }) => {
