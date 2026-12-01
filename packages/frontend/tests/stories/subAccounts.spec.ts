@@ -6,7 +6,9 @@ test.describe('Multiselect subaccounts', () => {
     await page.goto(defaultAppURL);
     await page.getByTestId('inbox-toolbar').getByRole('button', { name: 'Test Testesen' }).click();
     await page.getByRole('option', { name: 'Alle virksomheter' }).click();
-    await expect(page.getByTestId('inbox-toolbar').getByRole('button', { name: /^\d+ aktører$/ })).toBeVisible();
+    await expect(
+      page.getByTestId('inbox-toolbar').getByRole('button', { name: /^Velg aktører: \d+ aktører$/ }),
+    ).toBeVisible();
   });
 
   test('sub account menu is rendered when parent unit is selected', async ({ page }) => {

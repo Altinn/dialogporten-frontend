@@ -42,28 +42,16 @@ export const SaveSearchButton = ({
 
   if (matchingSavedSearch) {
     return (
-      <Button
-        size="xs"
-        className={className}
-        onClick={() => onEditClick?.(matchingSavedSearch)}
-        variant={variant}
-        aria-label={t('filter_bar.saved_search')}
-      >
-        <BookmarkFillIcon />
+      <Button size="xs" className={className} onClick={() => onEditClick?.(matchingSavedSearch)} variant={variant}>
+        <BookmarkFillIcon aria-hidden="true" />
         <span>{t('filter_bar.saved_search')}</span>
       </Button>
     );
   }
 
   return (
-    <Button
-      size="xs"
-      className={className}
-      onClick={() => onSaveClick?.()}
-      variant={variant}
-      aria-label={t('filter_bar.save_search')}
-    >
-      <BookmarkIcon />
+    <Button size="xs" className={className} onClick={() => onSaveClick?.()} variant={variant}>
+      <BookmarkIcon aria-hidden="true" />
       <span>{t('filter_bar.save_search')}</span>
     </Button>
   );

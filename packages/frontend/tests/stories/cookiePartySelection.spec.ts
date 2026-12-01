@@ -70,7 +70,7 @@ test.describe('Cookie-based party preselection', () => {
     await page.getByRole('option', { name: 'Testbedrift AS', exact: true }).first().click();
 
     // Verify Testbedrift AS is selected
-    await expect(page.locator('#toolbar-menu-root')).toContainText('Testbedrift As');
+    await expect(page.locator('#toolbar-menu-root')).toContainText('Testbedrift AS');
     await expectIsCompanyPage(page);
 
     // Verify Testbedrift messages are visible

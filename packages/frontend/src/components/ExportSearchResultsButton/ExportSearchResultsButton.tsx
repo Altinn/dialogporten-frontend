@@ -48,7 +48,7 @@ export const ExportSearchResultsButton = ({
         variant="ghost"
         aria-label={t('inbox.export.button_aria', { count: items.length })}
       >
-        <DownloadIcon />
+        <DownloadIcon aria-hidden="true" />
         {t('inbox.export.button')}
       </Button>
     </div>

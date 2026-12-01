@@ -4,7 +4,7 @@ import { appUrlWithPlaywrightId, defaultAppURL } from '../';
 const selectLanguage = async (page: Page, menuLabel: string, languageLabel: string) => {
   await page.getByRole('button', { name: menuLabel, exact: true }).click();
   await page.getByRole('navigation').getByLabel('Språk/language').click();
-  await page.getByRole('menuitemradio', { name: languageLabel }).click();
+  await page.getByRole('button', { name: languageLabel }).click();
 };
 
 test.describe('Front channel embed language', () => {

@@ -83,7 +83,7 @@ export const DialogDetailsPage = () => {
     id: 'dialog-context-menu',
     placement: 'right',
     color: dialog?.receiver.type === 'person' ? 'person' : 'company',
-    'aria-label': t('dialog.context_menu.label', { title: dialog?.title }),
+    label: dialog?.title,
     items: [
       ...delegationLink,
       ...forwardByEmailItem,
