@@ -373,11 +373,9 @@ export const Inbox = ({ viewType }: InboxProps) => {
         onDismiss={onCloseBulkMode}
         color={bulkedIds.length >= MAX_COUNT_BULK_DIALOGS ? 'warning' : 'company'}
       />
-      {!searchMode && (
-        <Heading as="h1" size="xl">
-          {t(getPageRouteTitle(PageRoutes[viewType]))}
-        </Heading>
-      )}
+      <Heading as="h1" size="xl">
+        {t(getPageRouteTitle(PageRoutes[viewType]))}
+      </Heading>
       <div data-testid="inbox-toolbar">
         {currentAccountName ? (
           <Toolbar>
@@ -445,6 +443,9 @@ export const Inbox = ({ viewType }: InboxProps) => {
             </Button>
           </Toolbar>
         )}
+      </div>
+      <div role="status" aria-live="polite" className="ds-sr-only" data-testid="search-results-status">
+        {searchMode && !isLoading && !hideListHeader ? title : ''}
       </div>
       <SINotice />
       <AlertBanner showAlertBanner={isAlertBannerEnabled && !!alertBannerContent} />
