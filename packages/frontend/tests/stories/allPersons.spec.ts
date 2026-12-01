@@ -8,17 +8,10 @@ const KARI_NAME = 'Kari Nordmann';
 
 /**
  * Opens the account menu and clicks the entry by its visible name (party or group).
- * The account menu renders entries as role="option" when searchable and role="menuitem"
- * otherwise, so match either.
  */
 const selectAccount = async (page: Page, name: string) => {
   await page.locator('#toolbar-menu-root > button').click();
-  const root = page.locator('#toolbar-menu-root');
-  await root
-    .getByRole('option', { name, exact: true })
-    .or(root.getByRole('menuitem', { name, exact: true }))
-    .first()
-    .click();
+  await page.locator('#toolbar-menu-root').getByRole('option', { name, exact: true }).first().click();
 };
 
 test.describe('All persons group', () => {

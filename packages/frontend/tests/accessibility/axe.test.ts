@@ -26,9 +26,7 @@ if (!fs.existsSync(REPORTS_DIR)) {
   fs.mkdirSync(REPORTS_DIR, { recursive: true });
 }
 
-// TODO: drop once @altinn/altinn-components ships accessible SVG icons for linkIcon/modal-header
-// icons (tracked as a design-system bug, not something fixable in this repo).
-const KNOWN_ALTINN_COMPONENTS_A11Y_ISSUES = ['svg-img-alt'];
+const PAGE_DIMMED_BY_DROPDOWN_BACKDROP = ['color-contrast'];
 
 const expectPageRendered = async (page: Page) => {
   await expect(page.getByRole('main')).toBeVisible();
@@ -44,7 +42,7 @@ const expectWithFilterViolations = async (violations: AxeViolation[], disabledRu
   expect(filteredViolations).toEqual([]);
 };
 
-const testAccessibility = async (page: Page, url: string, name: string, disabledRules: string[] = []) => {
+const testAccessibility = async (page: Page, url: string, name: string) => {
   await page.goto(url);
   await expectPageRendered(page);
   const accessibilityScanResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
@@ -60,7 +58,7 @@ const testAccessibility = async (page: Page, url: string, name: string, disabled
 
   console.info(`Accessibility report generated: ${reportPath}`);
 
-  await expectWithFilterViolations(accessibilityScanResults.violations, disabledRules);
+  await expectWithFilterViolations(accessibilityScanResults.violations);
 };
 
 test.describe('Axe test', () => {
@@ -71,18 +69,14 @@ test.describe('Axe test', () => {
     { name: 'Archive', path: appURLArchived },
     { name: 'SavedSearches', path: appURLSavedSearches },
     { name: 'Bin', path: appURLBin },
-    { name: 'ProfileLanding', path: appURLProfileLanding, disabledRules: KNOWN_ALTINN_COMPONENTS_A11Y_ISSUES },
-    { name: 'ProfileParties', path: appURLProfileParties, disabledRules: KNOWN_ALTINN_COMPONENTS_A11Y_ISSUES },
-    {
-      name: 'ProfileNotifications',
-      path: appURLProfileNotifications,
-      disabledRules: KNOWN_ALTINN_COMPONENTS_A11Y_ISSUES,
-    },
+    { name: 'ProfileLanding', path: appURLProfileLanding },
+    { name: 'ProfileParties', path: appURLProfileParties },
+    { name: 'ProfileNotifications', path: appURLProfileNotifications },
   ];
 
-  for (const { name, path, disabledRules } of testCases) {
+  for (const { name, path } of testCases) {
     test(`${name} - should not have any automatically detectable accessibility issues`, async ({ page }) => {
-      await testAccessibility(page, path, name, disabledRules);
+      await testAccessibility(page, path, name);
     });
   }
 
@@ -92,23 +86,24 @@ test.describe('Axe test', () => {
     await page.goto(appURLInbox);
     await expectPageRendered(page);
     const toolbarArea = page.getByTestId('inbox-toolbar');
-    await toolbarArea.getByRole('button', { name: 'add' }).click();
-
-    await toolbarArea.getByText('Velg avsender').locator('visible=true').click();
-    await toolbarArea.getByLabel('Oslo kommune').locator('visible=true').check();
-
-    await page.mouse.click(200, 0, { button: 'left' });
+    await toolbarArea.getByRole('button', { name: 'Legg til filter' }).click();
+    await toolbarArea.locator('#tool-filter-add').getByRole('menuitem', { name: 'Tjenesteeier' }).click();
+    await page.getByRole('option', { name: 'Oslo kommune' }).click();
+    await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Lagre søk' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Lagre søk' }).click();
     await expect(page.getByText('Søket ditt er lagret')).toBeVisible();
     await getSidebarMenuItem(page, PageRoutes.savedSearches).click();
-    await expect(page.getByRole('main')).toContainText('1 lagret søk');
+    const savedSearchItem = page.locator('li', { has: page.locator('a[href*="org=ok"]') }).first();
+    await expect(savedSearchItem).toBeVisible();
+    await expectPageRendered(page);
 
     const accessibilityScanResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
     await expectWithFilterViolations(accessibilityScanResults.violations);
 
-    await page.getByRole('button', { name: 'savedSearches.' }).click();
+    await savedSearchItem.getByRole('button', { name: 'Åpne meny' }).click();
+    await expect(page.getByRole('menu')).toBeVisible();
     const accessibilityScanResultsMenuOpen = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
     await expectWithFilterViolations(accessibilityScanResultsMenuOpen.violations);
   });
@@ -138,11 +133,14 @@ test.describe('Axe test', () => {
     await page.goto(appURLInbox);
     await expect(page.getByRole('link', { name: 'Skatten din for 2022' })).toBeVisible();
     await page.getByRole('link', { name: 'Skatten din for 2022' }).click();
+    await expect(page.getByRole('heading', { name: 'Skatten din for 2022' }).first()).toBeVisible();
+    await expectPageRendered(page);
 
     const accessibilityScanResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
     await expectWithFilterViolations(accessibilityScanResults.violations);
 
-    await page.locator('a').filter({ hasText: 'Aktivitetslogg' }).click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
     const accessibilityScanResultsActivityLogTab = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
     await expectWithFilterViolations(accessibilityScanResultsActivityLogTab.violations);
   });
@@ -152,26 +150,51 @@ test.describe('Axe test', () => {
   }) => {
     await page.goto(appURLInbox);
     await expectPageRendered(page);
-    await page.getByTestId('searchbar-input').fill('mel');
-
+    const toolbarArea = page.getByTestId('inbox-toolbar');
+    const search = page.getByRole('combobox', { name: 'Søk i innboksen' });
+    await search.fill('mel');
+    await expect(search).toHaveAttribute('aria-expanded', 'true');
     const accessibilityScanResultsSearchBar = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
     await expectWithFilterViolations(accessibilityScanResultsSearchBar.violations);
-
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: 'Test Testesen' }).click();
+    await toolbarArea.getByRole('button', { name: /^Endre aktør/ }).click();
+    await expect(page.locator('#toolbar-menu-listbox')).toBeVisible();
     const accessibilityScanResultsPartyDropdown = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
-    await expectWithFilterViolations(accessibilityScanResultsPartyDropdown.violations);
+    await expectWithFilterViolations(
+      accessibilityScanResultsPartyDropdown.violations,
+      PAGE_DIMMED_BY_DROPDOWN_BACKDROP,
+    );
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: 'Meny' }).click();
+    await page.getByRole('button', { name: 'Meny', exact: true }).click();
+    await expect(page.getByRole('navigation', { name: 'Meny', exact: true })).toBeVisible();
     const accessibilityScanResultsHeaderMenu = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
     await expectWithFilterViolations(accessibilityScanResultsHeaderMenu.violations);
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: 'add' }).click();
-    const accessibilityScanResultsFilterDropdown = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
-    await expectWithFilterViolations(accessibilityScanResultsFilterDropdown.violations);
+    await toolbarArea.getByRole('button', { name: 'Legg til filter' }).click();
+    await expect(toolbarArea.locator('#tool-filter-add').getByRole('menuitem', { name: 'Status' })).toBeVisible();
+    const accessibilityScanResultsAddFilter = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
+    await expectWithFilterViolations(accessibilityScanResultsAddFilter.violations, PAGE_DIMMED_BY_DROPDOWN_BACKDROP);
+
+    await toolbarArea.locator('#tool-filter-add').getByRole('menuitem', { name: 'Status' }).click();
+    await expect(page.getByRole('option', { name: 'Avsluttet' })).toBeVisible();
+    const accessibilityScanResultsFilterListbox = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
+    await expectWithFilterViolations(
+      accessibilityScanResultsFilterListbox.violations,
+      PAGE_DIMMED_BY_DROPDOWN_BACKDROP,
+    );
+    await page.keyboard.press('Escape');
+
+    await page
+      .locator('[id^="dialog-context-menu-"][id$="-root"]')
+      .first()
+      .getByRole('button', { name: /^Åpne meny/ })
+      .click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    const accessibilityScanResultsContextMenu = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
+    await expectWithFilterViolations(accessibilityScanResultsContextMenu.violations);
   });
 
   test('should not have any automatically detectable accessibility issues for the forward by email modal', async ({
@@ -186,12 +209,12 @@ test.describe('Axe test', () => {
     await expect(modal.getByLabel('E-postadresse')).toBeVisible();
 
     const accessibilityScanResultsForm = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
-    await expectWithFilterViolations(accessibilityScanResultsForm.violations, KNOWN_ALTINN_COMPONENTS_A11Y_ISSUES);
+    await expectWithFilterViolations(accessibilityScanResultsForm.violations);
 
     await modal.getByRole('button', { name: 'Videresend' }).click();
     await expect(modal.getByText('Skriv inn minst én e-postadresse.')).toBeVisible();
     const accessibilityScanResultsInvalid = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
-    await expectWithFilterViolations(accessibilityScanResultsInvalid.violations, KNOWN_ALTINN_COMPONENTS_A11Y_ISSUES);
+    await expectWithFilterViolations(accessibilityScanResultsInvalid.violations);
   });
 
   test('should not have any automatically detectable accessibility issues for the profile settings modal', async ({
@@ -202,9 +225,6 @@ test.describe('Axe test', () => {
 
     await page.getByRole('button', { name: 'Språk/language' }).click();
     const accessibilityScanResultsLanguageModal = await new AxeBuilder({ page }).withTags(WCAG_TAGS_CONFIG).analyze();
-    await expectWithFilterViolations(
-      accessibilityScanResultsLanguageModal.violations,
-      KNOWN_ALTINN_COMPONENTS_A11Y_ISSUES,
-    );
+    await expectWithFilterViolations(accessibilityScanResultsLanguageModal.violations);
   });
 });

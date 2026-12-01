@@ -251,6 +251,7 @@ const useGroupedDialogs = ({
       const contextMenuId = 'dialog-context-menu-' + item.id;
       const contextMenu: ContextMenuProps = {
         id: contextMenuId,
+        label: item.title,
         placement: 'right',
         color: item.recipient.type === 'person' ? 'person' : 'company',
         items: [
@@ -290,7 +291,6 @@ const useGroupedDialogs = ({
             onClick: () => onAccessInfoModalChange({ dialogId: item.id, title: item.title }),
           },
         ].map((menuItem) => ({ ...menuItem, id: `${contextMenuId}-${menuItem.id}` })),
-        'aria-label': t('dialog.context_menu.label', { title: item.title }),
       };
 
       const disabledBulkItem = bulkMode && bulkedIds.length >= MAX_COUNT_BULK_DIALOGS && !bulkedIds.includes(item.id);

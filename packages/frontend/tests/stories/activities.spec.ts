@@ -10,7 +10,7 @@ test.describe('Activity history - transmissions and activities', () => {
 
     // Open modal dialog with activity history
 
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
 
@@ -28,7 +28,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('notification log entries are merged into the activity log', async ({ page }) => {
     await page.goto(appUrlWithPlaywrightId('activity-history'));
     await page.getByRole('link', { name: 'This has a sender name defined' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
 
@@ -56,7 +56,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('label assignment log entries are merged into the activity log', async ({ page }) => {
     await page.goto(appUrlWithPlaywrightId('activity-history'));
     await page.getByRole('link', { name: 'This has a sender name defined' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
 
@@ -79,14 +79,14 @@ test.describe('Activity history - transmissions and activities', () => {
   test('filters the activity log by type of activity', async ({ page }) => {
     await page.goto(appUrlWithPlaywrightId('activity-history'));
     await page.getByRole('link', { name: 'This has a sender name defined' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
     const activityEntry = dialog.getByText('Skatteetaten: Meldingen ble sendt.');
     const notificationEntry = dialog.getByText('Varsel på SMS til +4799887766 ble levert.');
     const labelEntry = dialog.getByText('Fantasifull 2024 Søster flyttet meldingen til arkivet.');
     const transmissionEntry = dialog.getByRole('button', { name: 'Tittel', exact: true });
-    const allTypes = dialog.getByRole('menuitemradio', { name: 'Alle typer' });
+    const allTypes = dialog.getByRole('option', { name: 'Alle typer' });
 
     // Every type is in the log until the filter narrows it
     await expect(dialog.getByRole('button', { name: 'Alle typer' })).toBeVisible();
@@ -99,11 +99,11 @@ test.describe('Activity history - transmissions and activities', () => {
 
     // One heading, on the first group only, with the kinds counted below the divider
     await expect(dialog.getByText('Velg type')).toHaveCount(1);
-    await expect(allTypes).toBeChecked();
+    await expect(allTypes).toHaveAttribute('aria-selected', 'true');
 
     // Ticking a kind unticks "Alle typer" — the two can never be on together
-    await dialog.getByRole('menuitemcheckbox', { name: 'Varsler' }).click();
-    await expect(allTypes).not.toBeChecked();
+    await dialog.getByRole('option', { name: 'Varsler' }).click();
+    await expect(allTypes).toHaveAttribute('aria-selected', 'false');
     await expect(dialog.getByRole('button', { name: 'Varsler' })).toBeVisible();
     await expect(notificationEntry).toBeVisible();
     await expect(activityEntry).toHaveCount(0);
@@ -111,26 +111,26 @@ test.describe('Activity history - transmissions and activities', () => {
     await expect(transmissionEntry).toHaveCount(0);
 
     // The menu stays open for checkboxes, so a second kind can be added
-    await dialog.getByRole('menuitemcheckbox', { name: 'Flytting og merking' }).click();
+    await dialog.getByRole('option', { name: 'Flytting og merking' }).click();
     await expect(dialog.getByRole('button', { name: '2 typer' })).toBeVisible();
     await expect(notificationEntry).toBeVisible();
     await expect(labelEntry).toBeVisible();
     await expect(activityEntry).toHaveCount(0);
 
     // Ticking every kind is the same as no filtering, so it collapses back
-    await dialog.getByRole('menuitemcheckbox', { name: 'Aktiviteter' }).click();
-    await dialog.getByRole('menuitemcheckbox', { name: 'Forsendelser' }).click();
+    await dialog.getByRole('option', { name: 'Aktiviteter' }).click();
+    await dialog.getByRole('option', { name: 'Forsendelser' }).click();
     await expect(dialog.getByRole('button', { name: 'Alle typer' })).toBeVisible();
-    await expect(allTypes).toBeChecked();
+    await expect(allTypes).toHaveAttribute('aria-selected', 'true');
     await expect(activityEntry).toBeVisible();
     await expect(notificationEntry).toBeVisible();
     await expect(labelEntry).toBeVisible();
     await expect(transmissionEntry).toBeVisible();
 
     // The radio clears everything back to all types
-    await dialog.getByRole('menuitemcheckbox', { name: 'Varsler' }).click();
+    await dialog.getByRole('option', { name: 'Varsler' }).click();
     await expect(dialog.getByRole('button', { name: 'Varsler' })).toBeVisible();
-    await dialog.getByRole('menuitemradio', { name: 'Alle typer' }).click();
+    await dialog.getByRole('option', { name: 'Alle typer' }).click();
     await expect(dialog.getByRole('button', { name: 'Alle typer' })).toBeVisible();
     await expect(activityEntry).toBeVisible();
   });
@@ -138,7 +138,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('searches the activity log across every type of entry', async ({ page }) => {
     await page.goto(appUrlWithPlaywrightId('activity-history'));
     await page.getByRole('link', { name: 'This has a sender name defined' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
     const search = dialog.getByRole('searchbox');
@@ -162,7 +162,7 @@ test.describe('Activity history - transmissions and activities', () => {
     // Search and the type filter narrow together
     await search.fill('meldingen');
     await dialog.getByRole('button', { name: 'Alle typer' }).click();
-    await dialog.getByRole('menuitemcheckbox', { name: 'Flytting og merking' }).click();
+    await dialog.getByRole('option', { name: 'Flytting og merking' }).click();
     // Checkboxes keep the menu open, so close it before touching the toolbar again
     await page.keyboard.press('Escape');
     await expect(dialog.getByRole('button', { name: 'Flytting og merking' })).toBeVisible();
@@ -176,7 +176,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('highlights the matched words, inside transmission cards too', async ({ page }) => {
     await page.goto(appUrlWithPlaywrightId('activity-history'));
     await page.getByRole('link', { name: 'This has a sender name defined' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
     const search = dialog.getByRole('searchbox');
@@ -194,7 +194,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('says so plainly when nothing matches, without a heading or a reset button', async ({ page }) => {
     await page.goto(appUrlWithPlaywrightId('activity-history'));
     await page.getByRole('link', { name: 'This has a sender name defined' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
     const search = dialog.getByRole('searchbox');
@@ -213,7 +213,7 @@ test.describe('Activity history - transmissions and activities', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(appUrlWithPlaywrightId('activity-history'));
     await page.getByRole('link', { name: 'This has a sender name defined' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
     const search = dialog.getByRole('searchbox');
@@ -235,7 +235,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('hides the toolbar when there is no activity at all', async ({ page }) => {
     await page.goto(appUrlWithPlaywrightId('empty-activity-log'));
     await page.getByRole('link', { name: 'Dialog med tom aktivitetslogg' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
 
@@ -247,7 +247,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('hides the toolbar entirely when the filter feature flag is off', async ({ page }) => {
     await page.goto(appUrlWithPlaywrightId('activity-history-no-filter'));
     await page.getByRole('link', { name: 'This has a sender name defined' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
 
@@ -264,7 +264,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('keeps every entry under its own type when an activity and a transmission share an id', async ({ page }) => {
     await page.goto(`${appURLArchived}&playwrightId=activity-log-shared-ids`);
     await page.getByRole('link', { name: 'Testdriverens dialogtittel' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
     const submitted = dialog.getByText('Lekker Nitrogen sendte inn skjemaet.');
@@ -277,18 +277,18 @@ test.describe('Activity history - transmissions and activities', () => {
     await expect(submission).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Alle typer' }).click();
-    await expect(dialog.getByRole('menuitemcheckbox', { name: 'Aktiviteter' })).toContainText('3');
-    await expect(dialog.getByRole('menuitemcheckbox', { name: 'Flytting og merking' })).toContainText('2');
-    await expect(dialog.getByRole('menuitemcheckbox', { name: 'Forsendelser' })).toContainText('1');
+    await expect(dialog.getByRole('option', { name: 'Aktiviteter' })).toContainText('3');
+    await expect(dialog.getByRole('option', { name: 'Flytting og merking' })).toContainText('2');
+    await expect(dialog.getByRole('option', { name: 'Forsendelser' })).toContainText('1');
 
-    await dialog.getByRole('menuitemcheckbox', { name: 'Aktiviteter' }).click();
+    await dialog.getByRole('option', { name: 'Aktiviteter' }).click();
     await expect(submitted).toHaveCount(1);
     await expect(saved).toBeVisible();
     await expect(binned).toHaveCount(0);
     await expect(submission).toHaveCount(0);
 
-    await dialog.getByRole('menuitemcheckbox', { name: 'Aktiviteter' }).click();
-    await dialog.getByRole('menuitemcheckbox', { name: 'Flytting og merking' }).click();
+    await dialog.getByRole('option', { name: 'Aktiviteter' }).click();
+    await dialog.getByRole('option', { name: 'Flytting og merking' }).click();
     await expect(dialog.getByRole('button', { name: 'Flytting og merking' })).toBeVisible();
     await expect(binned).toBeVisible();
     await expect(archived).toBeVisible();
@@ -296,8 +296,8 @@ test.describe('Activity history - transmissions and activities', () => {
     await expect(saved).toHaveCount(0);
     await expect(submission).toHaveCount(0);
 
-    await dialog.getByRole('menuitemcheckbox', { name: 'Flytting og merking' }).click();
-    await dialog.getByRole('menuitemcheckbox', { name: 'Forsendelser' }).click();
+    await dialog.getByRole('option', { name: 'Flytting og merking' }).click();
+    await dialog.getByRole('option', { name: 'Forsendelser' }).click();
     await expect(submission).toBeVisible();
     await expect(submitted).toHaveCount(0);
     await expect(binned).toHaveCount(0);
@@ -306,7 +306,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('searches transmissions by title only, so every match shows what it matched on', async ({ page }) => {
     await page.goto(`${appURLArchived}&playwrightId=activity-log-transmission-search`);
     await page.getByRole('link', { name: 'VassenDialog' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
     const search = dialog.getByRole('searchbox');
@@ -329,7 +329,7 @@ test.describe('Activity history - transmissions and activities', () => {
   test('shows a message when the activity log is empty', async ({ page }) => {
     await page.goto(appUrlWithPlaywrightId('empty-activity-log'));
     await page.getByRole('link', { name: 'Dialog med tom aktivitetslogg' }).click();
-    await page.getByRole('button', { name: 'Aktivitetslogg' }).first().click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
 
     const dialog = page.getByRole('dialog');
 

@@ -31,11 +31,11 @@ test.describe('Parties Overview Page', () => {
     await gotoPartiesOverview(page);
 
     await page.getByRole('button', { name: 'Alle aktører' }).click();
-    await page.getByRole('menuitemradio', { name: 'Personer' }).click();
+    await page.getByRole('option', { name: 'Personer' }).click();
 
     const main = page.getByRole('main');
     await expect(page.getByRole('button', { name: 'Personer' })).toBeVisible();
-    await expect(main.getByRole('button', { name: 'Test Testesen' })).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Test Testesen', exact: true })).toBeVisible();
     await expect(main.getByRole('button', { name: 'Firma AS Org. nr. :' })).not.toBeVisible();
     await expect(page.getByRole('switch', { name: 'Vis slettede' })).not.toBeVisible();
   });

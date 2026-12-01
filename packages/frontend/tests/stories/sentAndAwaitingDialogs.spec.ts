@@ -14,7 +14,7 @@ test.describe('Sent and Awaiting status', () => {
   test('Can filter by awaiting status using status filter', async ({ page }) => {
     await page.getByRole('button', { name: 'Legg til filter' }).click();
     await page.getByLabel('Status').click();
-    await page.getByRole('menuitemcheckbox', { name: 'Til behandling' }).click();
+    await page.getByRole('option', { name: 'Til behandling' }).click();
     expect(new URL(page.url()).searchParams.get('status')).toEqual('AWAITING');
     await expect(page.getByRole('link', { name: 'Mock Dialog Awaiting' })).toBeVisible();
   });

@@ -227,7 +227,7 @@ export const PartiesOverviewPage = () => {
               });
             }}
           >
-            <FilesIcon />
+            <FilesIcon aria-hidden="true" />
             <span>{t('word.copy')}</span>
           </Button>
         ),
@@ -281,6 +281,7 @@ export const PartiesOverviewPage = () => {
     const contextMenuProps: ContextMenuProps = {
       placement: 'right',
       id: contextMenuId,
+      label: party.name,
       items: [
         {
           id: 'inbox',
@@ -356,7 +357,7 @@ export const PartiesOverviewPage = () => {
               aria-label={t('profile.unset_preselected_party')}
               onClick={() => setOpenConfirmSetPreselectedActorModal({ party, operation: 'unset' })}
             >
-              <HouseHeartFillIcon />
+              <HouseHeartFillIcon aria-hidden="true" />
             </Button>
           )}
           {!party.isCurrentEndUser && !party.isPreselectedParty && (
@@ -371,7 +372,7 @@ export const PartiesOverviewPage = () => {
               }
               onClick={() => onToggleFavourite(party.uuid, party.isFavorite)}
             >
-              {party.isFavorite ? <HeartFillIcon /> : <HeartIcon />}
+              {party.isFavorite ? <HeartFillIcon aria-hidden="true" /> : <HeartIcon aria-hidden="true" />}
             </Button>
           )}
           <ContextMenu {...contextMenuProps} />
@@ -446,6 +447,9 @@ export const PartiesOverviewPage = () => {
             onFilterStateChange={setFilterState}
             filters={filters}
             addLabel={t('filter_bar.add_filter')}
+            addNextLabel={t('filter_bar.add')}
+            resetLabel={t('filter_bar.reset_filters')}
+            removeLabel={t('filter_bar.remove_filter')}
           />
           {filterState?.partyScope?.[0] !== 'PERSONS' && (
             <Switch

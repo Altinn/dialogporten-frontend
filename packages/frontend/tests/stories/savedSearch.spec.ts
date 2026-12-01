@@ -80,7 +80,7 @@ test.describe('Saved search', () => {
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Legg til' }).click();
     await page.locator('#tool-filter-add').getByRole('menuitem', { name: 'Mappe' }).click();
-    await page.getByRole('menuitemradio', { name: 'Arkiv' }).click();
+    await page.getByRole('option', { name: 'Arkiv' }).click();
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Lagre søk' }).click();
@@ -96,7 +96,7 @@ test.describe('Saved search', () => {
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Legg til' }).click();
     await page.locator('#tool-filter-add').getByRole('menuitem', { name: 'Mappe' }).click();
-    await page.getByRole('menuitemradio', { name: 'Arkiv' }).click();
+    await page.getByRole('option', { name: 'Arkiv' }).click();
     await page.keyboard.press('Escape');
 
     /* Navigate to sent folder and add Oslo kommune as filter...
