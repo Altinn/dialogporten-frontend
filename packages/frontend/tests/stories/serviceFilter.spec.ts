@@ -22,13 +22,14 @@ test.describe('Service resource filter with > 100 parties', () => {
     await page.locator('#toolbar-filter-menu-service-item-0').click();
     await page.keyboard.press('Escape');
 
-    await expect(page.getByText('Mer enn 100 treff')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^Mer enn 100 treff/ })).toBeVisible();
+    await expect(page.getByTestId('search-results-status')).toHaveText(/^Mer enn 100 treff/);
 
     const fetchMore = page.getByRole('button', { name: 'Hent og vis flere dialoger' });
     await expect(fetchMore).toBeVisible();
     await fetchMore.click();
 
-    await expect(page.getByText('120 treff')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^120 treff/ })).toBeVisible();
     await expect(fetchMore).toBeHidden();
   });
 });
