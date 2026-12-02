@@ -43,6 +43,7 @@ import { usePartyLimitInfoModal } from '../../components/PartyLimitInfoModal/use
 import { SaveSearchButton } from '../../components/SavedSearchButton/SaveSearchButton.tsx';
 import { isSavedSearchDisabled } from '../../components/SavedSearchButton/savedSearchEnabled.ts';
 import { SeenByModal } from '../../components/SeenByModal/SeenByModal.tsx';
+import { ServiceAlert } from '../../components/ServiceAlert/ServiceAlert.tsx';
 import { SINotice } from '../../components/SINotice/SINotice.tsx';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 import { useFeatureFlag } from '../../featureFlags';
@@ -334,6 +335,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
   if (unableToLoadParties) {
     return (
       <PageBase>
+        <ServiceAlert />
         <Heading as="h1" size="xl">
           {t(getPageRouteTitle(PageRoutes[viewType]))}
         </Heading>
@@ -351,6 +353,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
   if (partiesEmptyList) {
     return (
       <PageBase>
+        <ServiceAlert />
         <Heading as="h1" size="xl">
           {t(getPageRouteTitle(PageRoutes[viewType]))}
         </Heading>
@@ -361,6 +364,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
 
   return (
     <PageBase>
+      <ServiceAlert />
       <BulkHeader
         hidden={!bulkMode}
         title={t(
