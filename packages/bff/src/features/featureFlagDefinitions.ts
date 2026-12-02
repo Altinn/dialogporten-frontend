@@ -11,6 +11,8 @@ export type FeatureFlagDefinition =
 export const featureFlagDefinitions = [
   { key: 'dialogporten.disableFlipNamesPatch', type: 'boolean', default: false },
   { key: 'inbox.enableAlertBanner', type: 'boolean', default: false },
+  { key: 'inbox.enableUpcomingServiceAlert', type: 'boolean', default: false },
+  { key: 'inbox.enforceServiceAlert', type: 'boolean', default: false },
   { key: 'inbox.enableExportSearchResults', type: 'boolean', default: false },
   { key: 'dialogporten.disableSubscriptions', type: 'boolean', default: false },
   { key: 'auth.orgsNotReadyToDealWithDelegations', type: 'string-array', default: [] },
