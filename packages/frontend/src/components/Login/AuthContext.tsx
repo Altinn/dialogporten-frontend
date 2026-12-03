@@ -10,13 +10,18 @@ interface AuthContextProps {
 
 const AuthContext = createContext<AuthContextProps | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { data: isAuthenticated, isFetchedAfterMount } = useQuery({
+export const AuthProvider: React.FC<{ children: React.ReactNode; isMocked?: boolean }> = ({
+  children,
+  isMocked = false,
+}) => {
+  const { data, isFetchedAfterMount } = useQuery({
     queryKey: ['isAuthenticated'],
     queryFn: async () => getIsAuthenticated(),
     refetchInterval: 30 * 1000,
     retry: 3,
+    enabled: !isMocked,
   });
+  const isAuthenticated = isMocked || data;
 
   useEffect(() => {
     if (!isAuthenticated && isFetchedAfterMount) {
