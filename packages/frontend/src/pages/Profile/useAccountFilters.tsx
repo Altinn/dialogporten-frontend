@@ -94,6 +94,8 @@ export const useAccountFilters = ({ searchValue, parties }: UseAccountFiltersPro
     const hasSearch = searchValue.length > 0;
     const normalized = hasSearch ? searchValue.trim().toLowerCase() : '';
     const parts = hasSearch ? normalized.split(/\s+/) : [];
+    const digits = normalized.replace(/\s+/g, '');
+    const isNumberSearch = /^\d+$/.test(digits);
 
     const result: PartyFieldsFragment[] = [];
 
@@ -103,10 +105,11 @@ export const useAccountFilters = ({ searchValue, parties }: UseAccountFiltersPro
       if (hasSearch) {
         const name = (party.name ?? '').toLowerCase();
         const urn = (party.party ?? '').toLowerCase();
-        const matches =
-          parts.some((part) => name.includes(part) || urn.includes(part)) ||
-          name.includes(normalized) ||
-          urn.includes(normalized);
+        const matches = isNumberSearch
+          ? urn.includes(digits) || name.includes(normalized)
+          : parts.some((part) => name.includes(part) || urn.includes(part)) ||
+            name.includes(normalized) ||
+            urn.includes(normalized);
         if (!matches) continue;
       }
 

@@ -104,6 +104,24 @@ describe('account toolbar menu search', () => {
     expect(screen.getAllByLabelText('Heisann AS')).toHaveLength(2);
   });
 
+  it.each([
+    ['without spaces', '974760673'],
+    ['with spaces', '974 760 673'],
+    ['with thin spaces as displayed', '974\u2009760\u2009673'],
+    ['with non-breaking spaces', '974\u00a0760\u00a0673'],
+    ['partially with spaces', '974 76'],
+  ])('finds an organisation by org number typed %s', (_, query) => {
+    render(<AccountToolbarMenu parties={[...defaultParties, organization(974760673, 'Leverandør AS')]} />, {
+      wrapper: createCustomWrapper(),
+    });
+
+    openMenu();
+    search(query);
+
+    expect(screen.getByText('1 treff')).toBeTruthy();
+    expect(screen.getAllByLabelText('Leverandør AS')).toHaveLength(1);
+  });
+
   it('keeps the search field when removing duplicates brings the list down to the virtualization threshold', () => {
     const parties = [
       person(1, 'Test Testesen', true),
