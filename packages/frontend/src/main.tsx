@@ -32,14 +32,12 @@ installDomMutationGuard({
 });
 
 const urlParams = new URLSearchParams(window.location.search);
-const isEnableMocking = urlParams.get('mock') === 'true';
+const isEnableMocking = import.meta.env.DEV && urlParams.get('mock') === 'true';
 
 async function enableMocking() {
-  if (import.meta.env.DEV) {
-    if (isEnableMocking) {
-      const { worker } = await import('./mocks/browser');
-      return worker.start();
-    }
+  if (isEnableMocking) {
+    const { worker } = await import('./mocks/browser');
+    return worker.start();
   }
 }
 
@@ -75,7 +73,7 @@ if (element) {
           <QueryClientProvider client={queryClient}>
             <BrowserRouter>
               <FeatureFlagProvider initialFlags={isEnableMocking ? undefined : initialFlags}>
-                <AuthProvider>
+                <AuthProvider isMocked={isEnableMocking}>
                   <RootProvider>
                     <App />
                   </RootProvider>
