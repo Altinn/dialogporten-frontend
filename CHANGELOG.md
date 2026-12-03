@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.192.1](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.0...v1.192.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **ContextMenu:** stop tooltip flash on tap and menu lag on scroll ([#4908](https://github.com/Altinn/dialogporten-frontend/issues/4908)) ([77be64c](https://github.com/Altinn/dialogporten-frontend/commit/77be64c24de83e3de7850802b123c8bded70241f))
+
 ## [1.192.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.191.1...v1.192.0) (2026-12-03)
 
 
