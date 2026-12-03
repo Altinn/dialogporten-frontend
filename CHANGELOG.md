@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.192.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.191.1...v1.192.0) (2026-12-03)
+
+
+### Features
+
+* **inbox:** show warning alert while Altinn roles are deactivated on… ([#4902](https://github.com/Altinn/dialogporten-frontend/issues/4902)) ([7d15001](https://github.com/Altinn/dialogporten-frontend/commit/7d15001269017ff7517613ba1d3197d583e9830d))
+
 ## [1.191.1](https://github.com/Altinn/dialogporten-frontend/compare/v1.191.0...v1.191.1) (2026-12-01)
 
 
