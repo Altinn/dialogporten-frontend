@@ -19,7 +19,7 @@ const generateMockServiceJourneyDialogs = (): MockDialog[] =>
   Array.from({ length: DIALOG_COUNT }, (_, i) => {
     const num = i + 1;
     const orgIndex = (i % ORG_COUNT) + 1;
-    const party = `urn:altinn:organization:identifier-no:sf-${orgIndex}`;
+    const party = `urn:altinn:organization:identifier-no:${323000000 + orgIndex}`;
     const contentUpdatedAt = new Date(Date.UTC(2025, 0, 1) - i * 86400000).toISOString();
     const createdAt = new Date(Date.UTC(2024, 0, 1) - i * 86400000).toISOString();
     return mockDialog({

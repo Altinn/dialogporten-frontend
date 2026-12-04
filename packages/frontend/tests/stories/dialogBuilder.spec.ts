@@ -50,7 +50,7 @@ test.describe('Dialog builder', () => {
     await expect(page).toHaveURL(/\/dialog-builder\?/);
     await expect(page.getByText('Mottaker:')).toContainText('Firma AS');
     await expect(getDialogTitleField(page)).toHaveValue('Test-søknad om digitalisering');
-    await expect(getOutput(page)).toContainText('urn:altinn:organization:identifier-no:1');
+    await expect(getOutput(page)).toContainText('urn:altinn:organization:identifier-no:320000001');
   });
 
   test('fits the label inside the add and remove buttons', async ({ page }) => {
@@ -293,7 +293,7 @@ test.describe('Dialog builder', () => {
     await page.getByLabel('Dialog som JSON').fill(
       JSON.stringify({
         serviceResource: 'urn:altinn:resource:limt-inn',
-        party: 'urn:altinn:organization:identifier-no:1',
+        party: 'urn:altinn:organization:identifier-no:320000001',
         content: {
           title: {
             value: [
@@ -323,7 +323,7 @@ test.describe('Dialog builder', () => {
         org: 'skd',
         serviceResource: 'urn:altinn:resource:hentet',
         serviceResourceType: 'CorrespondenceService',
-        party: 'urn:altinn:organization:identifier-no:1',
+        party: 'urn:altinn:organization:identifier-no:320000001',
         status: 'Awaiting',
         contentUpdatedAt: '2026-01-01T10:00:00.000Z',
         content: { title: { value: [{ languageCode: 'nb', value: 'Hentet dialog' }], mediaType: 'text/plain' } },

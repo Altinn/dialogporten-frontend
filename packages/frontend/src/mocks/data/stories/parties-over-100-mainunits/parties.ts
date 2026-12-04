@@ -15,7 +15,7 @@ const generateOrganizations = (): PartyFieldsFragment[] =>
   Array.from({ length: ORG_COUNT }, (_, i) => {
     const num = i + 1;
     return {
-      party: `urn:altinn:organization:identifier-no:${num}`,
+      party: `urn:altinn:organization:identifier-no:${320000000 + num}`,
       partyType: 'Organization',
       subParties: [],
       name: `STORVIRKSOMHET ${pad(num)} AS`,

@@ -40,12 +40,12 @@ const makeDialog = (id: string, party: string, title: string): MockDialog =>
 export const dialogs: MockDialog[] = [
   makeDialog(
     '019241f7-5b00-7000-0000-000000000001',
-    'urn:altinn:organization:identifier-no:1',
+    'urn:altinn:organization:identifier-no:320000001',
     'Melding til hovedenhet',
   ),
   makeDialog(
     '019241f7-5b00-7000-0000-000000000002',
-    'urn:altinn:organization:identifier-sub:1',
+    'urn:altinn:organization:identifier-no:321000001',
     'Melding til STORSELSKAP AVD 001',
   ),
 ];

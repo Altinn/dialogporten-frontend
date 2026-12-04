@@ -27,7 +27,7 @@ export const parties: PartyFieldsFragment[] = [
     hasOnlyAccessToSubParties: false,
   },
   {
-    party: 'urn:altinn:organization:identifier-no:1',
+    party: 'urn:altinn:organization:identifier-no:320000001',
     partyType: 'Organization',
     subParties: [],
     name: 'Firma AS',
@@ -39,7 +39,7 @@ export const parties: PartyFieldsFragment[] = [
     hasOnlyAccessToSubParties: false,
   },
   {
-    party: 'urn:altinn:organization:identifier-no:2',
+    party: 'urn:altinn:organization:identifier-no:320000002',
     partyType: 'Organization',
     subParties: [],
     name: 'Testbedrift AS',
@@ -51,7 +51,7 @@ export const parties: PartyFieldsFragment[] = [
     hasOnlyAccessToSubParties: false,
   },
   {
-    party: 'urn:altinn:organization:identifier-no:3',
+    party: 'urn:altinn:organization:identifier-no:320000003',
     partyType: 'Organization',
     subParties: [],
     name: 'Rør og Rør AS',
