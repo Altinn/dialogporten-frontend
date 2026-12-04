@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.192.3](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.2...v1.192.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* **inbox:** support finding organisations by org number typed with spaces ([#4910](https://github.com/Altinn/dialogporten-frontend/issues/4910)) ([d172c13](https://github.com/Altinn/dialogporten-frontend/commit/d172c13b06685d67dc418203ca53d7a1f44da9cc))
+
 ## [1.192.2](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.1...v1.192.2) (2026-12-04)
 
 
