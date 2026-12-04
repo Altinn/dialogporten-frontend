@@ -6,6 +6,7 @@ const mockTrackException = vi.fn();
 const mockOnunloadFlush = vi.fn();
 const mockConstructor = vi.fn();
 const mockAddTelemetryInitializer = vi.fn();
+const mockStopTrackPage = vi.fn();
 
 vi.mock('@microsoft/applicationinsights-web', () => ({
   ApplicationInsights: class {
@@ -17,6 +18,7 @@ vi.mock('@microsoft/applicationinsights-web', () => ({
     unload = (...args: unknown[]) => mockUnload(...args);
     trackException = (...args: unknown[]) => mockTrackException(...args);
     onunloadFlush = (...args: unknown[]) => mockOnunloadFlush(...args);
+    stopTrackPage = (...args: unknown[]) => mockStopTrackPage(...args);
   },
 }));
 
@@ -240,5 +242,35 @@ describe('application version tag', () => {
 
   it('leaves the version out when it is not defined at all', async () => {
     expect(await tagsFor('PageviewData')).not.toHaveProperty(['ai.application.ver']);
+  });
+});
+
+describe('page view telemetry', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv('PROD', true);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('does not send the page title', async () => {
+    document.title = 'Tax return 2025 - Altinn';
+    const { Analytics, setAnalyticsEnabled } = await importAnalytics();
+    setAnalyticsEnabled(true);
+
+    Analytics.stopPageTracking({
+      url: 'https://app.localhost/inbox/dialog-id',
+      pathname: '/inbox/dialog-id',
+      search: '',
+      hash: '',
+      state: '',
+    });
+
+    const [name, url, properties] = mockStopTrackPage.mock.calls[0];
+    expect(name).toBe('Dialog Details');
+    expect(properties).not.toHaveProperty('page.title');
+    expect(JSON.stringify([name, url, properties])).not.toContain('Tax return');
   });
 });
