@@ -134,6 +134,7 @@ export const useBookmarkModal = ({
     open: state.kind !== 'closed',
     onClose: close,
     title: isEdit ? t('savedSearches.edit_search') : t('savedSearches.save_search'),
+    closeTitle: t('word.close'),
     params,
     buttons,
     titleField: {
