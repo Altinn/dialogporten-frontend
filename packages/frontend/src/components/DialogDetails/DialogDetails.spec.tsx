@@ -6,12 +6,16 @@ import { ANALYTICS_EVENTS } from '../../analytics/analyticsEvents.ts';
 import type { DialogByIdDetails } from '../../api/hooks/useDialogById.tsx';
 import { DialogDetails } from './DialogDetails.tsx';
 
-const { calls } = vi.hoisted(() => ({ calls: [] as string[] }));
+const { calls, properties } = vi.hoisted(() => ({
+  calls: [] as string[],
+  properties: [] as Record<string, unknown>[],
+}));
 
 vi.mock('../../analytics/analytics.ts', () => ({
   Analytics: {
-    trackEvent: (name: string) => {
+    trackEvent: (name: string, props: Record<string, unknown> = {}) => {
       calls.push(name);
+      properties.push(props);
     },
     flush: () => {
       calls.push(`flush${window.location.hash}`);
@@ -120,7 +124,29 @@ describe('DialogDetails GUI action telemetry', () => {
     document.removeEventListener('click', preventNavigation);
     vi.restoreAllMocks();
     calls.length = 0;
+    properties.length = 0;
     window.location.hash = '';
+  });
+
+  it('tracks the shape of the action title, never its text', () => {
+    renderDialog([
+      {
+        id: 'open',
+        title: 'Go to the form page',
+        url: 'https://example.com/open',
+        httpMethod: 'GET',
+        priority: 'Primary',
+      },
+    ]);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Go to the form page' }));
+
+    expect(properties).toHaveLength(2);
+    for (const props of properties) {
+      expect(props).toMatchObject({ 'action.titleLength': 19, 'action.titleWords': 5 });
+      expect(props).not.toHaveProperty('action.title');
+      expect(JSON.stringify(props)).not.toContain('form page');
+    }
   });
 
   it('flushes telemetry when a GET action link is clicked', () => {

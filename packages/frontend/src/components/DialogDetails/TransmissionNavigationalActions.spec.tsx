@@ -35,7 +35,8 @@ describe('TransmissionNavigationalActions telemetry', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Gå til kvittering' }));
 
     expect(trackEvent).toHaveBeenCalledWith(ANALYTICS_EVENTS.DIALOG_TRANSMISSION_NAVIGATIONAL_ACTION_CLICK, {
-      'action.title': 'Gå til kvittering',
+      'action.titleLength': 17,
+      'action.titleWords': 3,
       'navigationalActions.totalCount': 2,
     });
     expect(flush).toHaveBeenCalledAfter(trackEvent);

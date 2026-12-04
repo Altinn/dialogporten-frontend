@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Analytics } from '../../analytics/analytics.ts';
 import { ANALYTICS_EVENTS } from '../../analytics/analyticsEvents.ts';
+import { getTitleMetrics } from '../../analytics/titleMetrics.ts';
 import type { TransmissionNavigationalActionProps } from '../../utils/transmissions.ts';
 import styles from './dialogDetails.module.css';
 
@@ -26,7 +27,7 @@ export const TransmissionNavigationalActions = ({
 
   const trackClick = (label: string) => {
     Analytics.trackEvent(ANALYTICS_EVENTS.DIALOG_TRANSMISSION_NAVIGATIONAL_ACTION_CLICK, {
-      'action.title': label,
+      ...getTitleMetrics(label),
       'navigationalActions.totalCount': items.length,
     });
     Analytics.flush();
