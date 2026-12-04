@@ -5,10 +5,10 @@ import { expectIsCompanyPage, expectIsPersonPage, setPartyCookie } from './commo
 const appURL = `${baseURL}/?mock=true&playwrightId=login-party-context`;
 
 const FIRMA_AS_UUID = 'urn:altinn:organization:uuid:firma-as';
-const FIRMA_AS_URN = 'urn:altinn:organization:identifier-no:1';
+const FIRMA_AS_URN = 'urn:altinn:organization:identifier-no:320000001';
 const PERSON_UUID = 'urn:altinn:person:uuid:test-testesen';
 const TESTBEDRIFT_UUID = 'urn:altinn:organization:uuid:testbedrift-main';
-const TESTBEDRIFT_URN = 'urn:altinn:organization:identifier-no:2';
+const TESTBEDRIFT_URN = 'urn:altinn:organization:identifier-no:320000002';
 
 test.describe('Cookie-based party preselection', () => {
   test('Preselects company party from cookie on load', async ({ page }) => {

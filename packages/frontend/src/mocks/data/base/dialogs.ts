@@ -151,7 +151,7 @@ export const dialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-sub:2',
+    party: 'urn:altinn:organization:identifier-no:321000002',
     org: 'fors',
     progress: null,
     isContentSeen: true,

@@ -51,7 +51,7 @@ export const dialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-no:2',
+    party: 'urn:altinn:organization:identifier-no:320000002',
     org: 'ok',
     progress: null,
     isContentSeen: true,
@@ -91,7 +91,7 @@ export const dialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-no:1',
+    party: 'urn:altinn:organization:identifier-no:320000001',
     org: 'ok',
     progress: null,
     isContentSeen: true,
@@ -131,7 +131,7 @@ export const dialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-sub:1',
+    party: 'urn:altinn:organization:identifier-no:321000001',
     org: 'ok',
     progress: null,
     isContentSeen: true,
@@ -171,7 +171,7 @@ export const dialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-sub:2',
+    party: 'urn:altinn:organization:identifier-no:321000002',
     org: 'ok',
     progress: null,
     isContentSeen: true,
@@ -211,7 +211,7 @@ export const dialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-mycompanyas-no:3',
+    party: 'urn:altinn:organization:identifier-no:324000003',
     org: 'ok',
     progress: null,
     isContentSeen: true,
@@ -251,7 +251,7 @@ export const dialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:id-mycompanyas-sub:1',
+    party: 'urn:altinn:organization:identifier-no:325000001',
     org: 'ok',
     progress: null,
     isContentSeen: true,
@@ -291,7 +291,7 @@ export const dialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:id-mycompanyas-sub:2',
+    party: 'urn:altinn:organization:identifier-no:325000002',
     org: 'ok',
     progress: null,
     isContentSeen: true,

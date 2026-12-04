@@ -12,7 +12,7 @@ const organizationsDialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-no:1',
+    party: 'urn:altinn:organization:identifier-no:320000001',
     org: 'ok',
     progress: null,
     isContentSeen: true,
@@ -52,7 +52,7 @@ const organizationsDialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-no:2',
+    party: 'urn:altinn:organization:identifier-no:320000002',
     org: 'ok',
     progress: null,
     isContentSeen: true,
@@ -92,7 +92,7 @@ const organizationsDialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-sub:1',
+    party: 'urn:altinn:organization:identifier-no:321000001',
     org: 'ok',
     progress: null,
     isContentSeen: true,
@@ -132,7 +132,7 @@ const organizationsDialogs: MockDialog[] = [
     endUserContext: {
       systemLabels: [SystemLabel.Default],
     },
-    party: 'urn:altinn:organization:identifier-sub:1',
+    party: 'urn:altinn:organization:identifier-no:321000001',
     org: 'ok',
     progress: null,
     isContentSeen: true,
