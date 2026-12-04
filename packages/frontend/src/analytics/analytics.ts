@@ -108,7 +108,6 @@ const stopPageTracking = (pageInfo: { pathname: string; search: string; hash: st
   const enhancedProperties = {
     'page.path': currentPath,
     'page.url': currentUrl,
-    'page.title': document.title,
     'user.agent': navigator.userAgent,
     'route.pathname': pageInfo.pathname,
     'route.search': pageInfo.search,
