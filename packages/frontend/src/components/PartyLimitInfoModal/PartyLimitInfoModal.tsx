@@ -21,12 +21,13 @@ export interface PartyLimitInfoModalProps {
 export const PartyLimitInfoModal = ({ isOpen, onClose, partyLimit }: PartyLimitInfoModalProps) => {
   const { t } = useTranslation();
   const [dontShowAgain, setDontShowAgain] = useState(false);
+  const title = t('party_limit_info.modal_title');
 
   const handleClose = () => onClose(dontShowAgain);
 
   return (
-    <Modal padding={0} spacing={0} open={isOpen} onClose={handleClose} dismissable closeTitle={t('word.close')}>
-      <ModalHeader title={t('party_limit_info.modal_title')} onClose={handleClose} closeTitle={t('word.close')} />
+    <Modal aria-label={title} padding={0} spacing={0} open={isOpen} onClose={handleClose}>
+      <ModalHeader title={title} onClose={handleClose} closeTitle={t('word.close')} />
       <ModalBody>
         <Typography>
           <p>{t('party_limit_info.modal_description', { max: partyLimit })}</p>

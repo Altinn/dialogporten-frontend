@@ -56,6 +56,7 @@ export const DialogAccessInfoModal = ({ dialogId, title, isOpen, onClose }: Dial
 
   return (
     <SettingsModal
+      closeTitle={t('word.close')}
       variant="content"
       title={title}
       open={isOpen}
