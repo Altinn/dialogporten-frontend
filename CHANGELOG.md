@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.192.2](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.1...v1.192.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **guiActions:** remove no-wrap from guiAction buttons ([#4911](https://github.com/Altinn/dialogporten-frontend/issues/4911)) ([a333121](https://github.com/Altinn/dialogporten-frontend/commit/a3331216b916dbbc033f74ec4f7c060d7aff52b8))
+
 ## [1.192.1](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.0...v1.192.1) (2026-12-03)
 
 
