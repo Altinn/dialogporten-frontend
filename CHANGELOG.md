@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.192.4](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.3...v1.192.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **a11y:** label the breadcrumb as a breadcrumb ([#4921](https://github.com/Altinn/dialogporten-frontend/issues/4921)) ([79e7922](https://github.com/Altinn/dialogporten-frontend/commit/79e79227b6466ebba7b4e7cbd8492cfe83a07973))
+* **modals:** give modals accessible names and a Norwegian close button ([#4918](https://github.com/Altinn/dialogporten-frontend/issues/4918)) ([8c88895](https://github.com/Altinn/dialogporten-frontend/commit/8c8889556177f398d87e875ac3a58c846953dc62))
+* **notifications:** resize service list after loading ([#4922](https://github.com/Altinn/dialogporten-frontend/issues/4922)) ([027c3e8](https://github.com/Altinn/dialogporten-frontend/commit/027c3e8b31a2372562edca75c2e4e207177e9232))
+
 ## [1.192.3](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.2...v1.192.3) (2026-12-04)
 
 
