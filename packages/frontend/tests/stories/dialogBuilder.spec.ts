@@ -375,7 +375,7 @@ test.describe('Dialog preview', () => {
     await openPreview(page);
 
     await expect(page).toHaveTitle(/^Forhåndsvisning: Test-søknad om digitalisering/);
-    await expect(page.getByRole('navigation', { name: 'Du er her:' })).toContainText(
+    await expect(page.getByRole('navigation', { name: 'Brødsmulesti' })).toContainText(
       'Forhåndsvisning: Test-søknad om digitalisering',
     );
 
