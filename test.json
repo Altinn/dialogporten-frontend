@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "label": "CI/CD Main",
-  "message": "v1.192.3-027c3e8",
-  "color": "#cf222e",
+  "message": "v1.192.4-dae8abf",
+  "color": "#2ea44f",
   "labelColor": "#24292e",
   "namedLogo": "github"
 }
