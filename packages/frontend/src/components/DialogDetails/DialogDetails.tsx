@@ -30,6 +30,7 @@ import { type ReactElement, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Analytics } from '../../analytics/analytics.ts';
 import { ANALYTICS_EVENTS } from '../../analytics/analyticsEvents.ts';
+import { getTitleMetrics } from '../../analytics/titleMetrics.ts';
 import type { DialogByIdDetails } from '../../api/hooks/useDialogById.tsx';
 import type { DialogEventData } from '../../api/hooks/useDialogByIdSubscription.ts';
 import { useErrorLogger } from '../../hooks/useErrorLogger';
@@ -104,7 +105,7 @@ const isNavigationAction = ({ httpMethod, prompt, disabled }: DialogActionProps)
 const trackGuiActionClick = ({ id, title, url, httpMethod, prompt }: DialogActionProps): void => {
   Analytics.trackEvent(ANALYTICS_EVENTS.GUI_ACTION_CLICK, {
     'action.id': id,
-    'action.title': title,
+    ...getTitleMetrics(title),
     'action.httpMethod': httpMethod,
     'action.hasPrompt': !!prompt,
     'action.url': url,
@@ -114,7 +115,7 @@ const trackGuiActionClick = ({ id, title, url, httpMethod, prompt }: DialogActio
 const trackNavigationSuccess = ({ id, title, httpMethod }: DialogActionProps): void => {
   Analytics.trackEvent(ANALYTICS_EVENTS.GUI_ACTION_SUCCESS, {
     'action.id': id,
-    'action.title': title,
+    ...getTitleMetrics(title),
     'action.httpMethod': httpMethod,
     'action.type': 'external_link',
   });
@@ -148,7 +149,7 @@ const performDialogAction = async ({
   if (prompt && !window.confirm(prompt)) {
     Analytics.trackEvent(ANALYTICS_EVENTS.GUI_ACTION_CANCELLED, {
       'action.id': id,
-      'action.title': title,
+      ...getTitleMetrics(title),
       'cancellation.reason': 'user_declined_prompt',
     });
     // Nothing was sent, so no dialog update will ever be pushed for this click.
@@ -200,7 +201,7 @@ const performDialogAction = async ({
 
             Analytics.trackEvent(ANALYTICS_EVENTS.GUI_ACTION_CANCELLED, {
               'action.id': id,
-              'action.title': title,
+              ...getTitleMetrics(title),
               'cancellation.reason': 'grace_period_not_satisfied',
               'gracePeriod.days': gracePeriodDays,
             });

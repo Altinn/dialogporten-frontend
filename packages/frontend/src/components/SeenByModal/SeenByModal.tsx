@@ -13,7 +13,7 @@ export const SeenByModal = ({ title, items, isOpen, onClose }: ActivityLogModalP
   const hasItems = !!items && items.length > 0;
 
   return (
-    <Modal padding={0} spacing={0} open={isOpen && hasItems} onClose={onClose} variant="content">
+    <Modal aria-label={title} padding={0} spacing={0} open={isOpen && hasItems} onClose={onClose} variant="content">
       {isOpen && hasItems ? (
         <>
           <ModalHeader title={title} onClose={onClose} closeTitle={t('word.close')} />

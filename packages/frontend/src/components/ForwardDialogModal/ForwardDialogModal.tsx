@@ -190,6 +190,7 @@ export const ForwardDialogModal = ({
 
   return (
     <SettingsModal
+      closeTitle={t('word.close')}
       variant="content"
       title={isNotAllowed ? t('dialog.forward.not_allowed.title') : t('dialog.forward.title')}
       open={isOpen}

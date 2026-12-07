@@ -107,7 +107,7 @@ export const ActivityLogModal = ({ title, items, isOpen, setIsOpen }: ActivityLo
   };
 
   return (
-    <Modal padding={0} spacing={0} open={isOpen} onClose={onClose} variant="content">
+    <Modal aria-label={title} padding={0} spacing={0} open={isOpen} onClose={onClose} variant="content">
       <ModalHeader title={title} onClose={onClose} closeTitle={t('word.close')} sticky={false} />
       <ModalBody>
         {enableFilter && items.length > 0 && (

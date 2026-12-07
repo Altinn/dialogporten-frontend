@@ -69,6 +69,30 @@ describe('useAccountFilters', () => {
     expect(result.current.filteredParties.map((p) => p.name)).toEqual(['Nav Kommune']);
   });
 
+  it.each([
+    ['spaces', '974 760 673'],
+    ['thin spaces', '974\u2009760\u2009673'],
+  ])('matches an org number typed with %s as one number', (_, searchValue) => {
+    const org = (orgNo: string, name: string) =>
+      makeParty({ party: `urn:altinn:organization:identifier-no:${orgNo}`, partyType: 'Organization', name });
+    const withOrgNumbers = [
+      ...parties,
+      org('974760673', 'Target'),
+      org('974000000', 'Other'),
+      org('111760111', 'Other'),
+    ];
+    const { result } = renderHook(() => useAccountFilters({ searchValue, parties: withOrgNumbers }));
+
+    expect(result.current.filteredParties.map((p) => p.name)).toEqual(['Target']);
+  });
+
+  it('still matches a party name containing the searched number', () => {
+    const withNumberedName = [...parties, makeParty({ partyType: 'Organization', name: 'Bygg 2024 AS' })];
+    const { result } = renderHook(() => useAccountFilters({ searchValue: '2024', parties: withNumberedName }));
+
+    expect(result.current.filteredParties.map((p) => p.name)).toEqual(['Bygg 2024 AS']);
+  });
+
   it('combines scope filter and search value', () => {
     const { result } = renderHook(({ searchValue }) => useAccountFilters({ searchValue, parties }), {
       initialProps: { searchValue: 'kommune' },
