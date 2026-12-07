@@ -255,22 +255,18 @@ describe('page view telemetry', () => {
     vi.unstubAllEnvs();
   });
 
-  it('does not send the page title', async () => {
+  it('sends the page title from the page context instead of the document title', async () => {
     document.title = 'Tax return 2025 - Altinn';
     const { Analytics, setAnalyticsEnabled } = await importAnalytics();
+    const { setPageViewContext } = await import('./pageViewTitle.ts');
     setAnalyticsEnabled(true);
+    setPageViewContext({ hasSearch: true, filterKeys: ['org'] });
 
-    Analytics.stopPageTracking({
-      url: 'https://app.localhost/inbox/dialog-id',
-      pathname: '/inbox/dialog-id',
-      search: '',
-      hash: '',
-      state: '',
-    });
+    Analytics.stopPageTracking({ url: 'https://app.localhost/', pathname: '/', search: '', hash: '', state: '' });
 
     const [name, url, properties] = mockStopTrackPage.mock.calls[0];
-    expect(name).toBe('Dialog Details');
-    expect(properties).not.toHaveProperty('page.title');
+    expect(name).toBe('Inbox');
+    expect(properties).toHaveProperty('page.title', 'Inbox + Search + Filters: org');
     expect(JSON.stringify([name, url, properties])).not.toContain('Tax return');
   });
 });
