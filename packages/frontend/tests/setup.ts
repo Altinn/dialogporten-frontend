@@ -11,6 +11,9 @@ if (!('getAnimations' in document)) {
 }
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = class ResizeObserver {
+    // biome-ignore lint/complexity/noUselessConstructor: Match the browser constructor signature in the test stub.
+    constructor(_callback: ResizeObserverCallback) {}
+
     observe() {}
     unobserve() {}
     disconnect() {}

@@ -57,6 +57,8 @@ export const ServiceResourceNotificationsDetails = ({
   const [isFilterEnabled, setIsFilterEnabled] = useState(() => savedResources.length > 0);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const showLoading = isLoadingResources && serviceResources.length === 0;
+  const showServiceList = isFilterEnabled && !showLoading;
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
@@ -192,39 +194,29 @@ export const ServiceResourceNotificationsDetails = ({
 
   const [maxListHeight, setMaxListHeight] = useState<number | undefined>(undefined);
 
-  const computeMaxListHeight = useCallback(() => {
+  useLayoutEffect(() => {
     const scrollEl = scrollRef.current;
     const footerEl = footerRef.current;
-    if (!scrollEl || !footerEl) return;
-    const dialog = scrollEl.closest('dialog');
-    if (!dialog) return;
-    const dialogRect = dialog.getBoundingClientRect();
-    const scrollTop = scrollEl.getBoundingClientRect().top;
-    const footerHeight = footerEl.getBoundingClientRect().height;
-    // Available space from the top of the list to just above the footer, with a small breathing margin.
-    const available = dialogRect.bottom - scrollTop - footerHeight - 36;
-    setMaxListHeight(Math.max(120, available));
-  }, []);
+    const dialog = scrollEl?.closest('dialog');
+    if (!showServiceList || !scrollEl || !footerEl || !dialog) return;
 
-  useLayoutEffect(() => {
-    const scrollEl = scrollRef.current;
-    if (!scrollEl) return;
-    const dialog = scrollEl.closest('dialog');
-    if (!dialog) return;
+    const computeMaxListHeight = () => {
+      if (!dialog.open) return;
+      const maxDialogHeight = Number.parseFloat(window.getComputedStyle(dialog).maxHeight);
+      const heightOutsideList = dialog.scrollHeight - scrollEl.offsetHeight;
+      setMaxListHeight(Math.max(120, Math.floor(maxDialogHeight - heightOutsideList)));
+    };
+
     computeMaxListHeight();
-    const ro = new ResizeObserver(computeMaxListHeight);
-    ro.observe(dialog);
+    const observer = new ResizeObserver(computeMaxListHeight);
+    observer.observe(dialog);
+    observer.observe(footerEl);
     window.addEventListener('resize', computeMaxListHeight);
     return () => {
-      ro.disconnect();
+      observer.disconnect();
       window.removeEventListener('resize', computeMaxListHeight);
     };
-  }, [computeMaxListHeight]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Recompute when the list visibility flips
-  useLayoutEffect(() => {
-    computeMaxListHeight();
-  }, [isFilterEnabled, computeMaxListHeight]);
+  }, [showServiceList]);
 
   const getItemKey = useCallback((index: number) => rows[index].key, [rows]);
   const estimateSize = useCallback((index: number) => (rows[index].kind === 'header' ? 44 : 64), [rows]);
@@ -300,14 +292,15 @@ export const ServiceResourceNotificationsDetails = ({
             {t('profile.service_notifications.selected_count', { count: selectedCount })}
           </p>
           <Fieldset size="sm">
-            {isLoadingResources && serviceResources.length === 0 ? (
+            {showLoading ? (
               <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
                 <DsSpinner data-size="md" aria-label={t('profile.service_notifications.loading')} />
               </div>
             ) : (
               <div
                 ref={scrollRef}
-                style={{ maxHeight: maxListHeight ? `${maxListHeight}px` : '300px', overflow: 'auto' }}
+                className={styles.serviceList}
+                style={{ maxHeight: maxListHeight ?? 300, overflow: 'auto' }}
               >
                 <div style={{ height: `${virtualizer.getTotalSize()}px`, position: 'relative' }}>
                   {virtualizer.getVirtualItems().map((virtualRow) => {
