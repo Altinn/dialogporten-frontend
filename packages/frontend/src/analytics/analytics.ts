@@ -4,6 +4,7 @@ import { ApplicationInsights } from '@microsoft/applicationinsights-web';
 import { config } from '../config.ts';
 import { PageRoutes } from '../pages/routes.ts';
 import type { AnalyticsEventName } from './analyticsEvents.ts';
+import { getPageViewTitle } from './pageViewTitle.ts';
 
 let applicationInsights: ApplicationInsights | null = null;
 
@@ -106,9 +107,9 @@ const stopPageTracking = (pageInfo: { pathname: string; search: string; hash: st
   const enhancedPageName = getPageNameFromPath(currentPath);
 
   const enhancedProperties = {
+    'page.title': getPageViewTitle(enhancedPageName, currentPath),
     'page.path': currentPath,
     'page.url': currentUrl,
-    'page.title': document.title,
     'user.agent': navigator.userAgent,
     'route.pathname': pageInfo.pathname,
     'route.search': pageInfo.search,
