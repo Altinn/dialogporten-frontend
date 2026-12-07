@@ -140,7 +140,7 @@ function generateOrganization(index: number, partyId: number): PartyFieldsFragme
   const nameSuffix = number > 1 ? ` ${number}` : '';
 
   return {
-    party: `urn:altinn:organization:identifier-no:${index + 1}`,
+    party: `urn:altinn:organization:identifier-no:${320000000 + index + 1}`,
     partyType: 'Organization',
     name: `${prefix} ${type}${nameSuffix} ${suffix}`,
     isCurrentEndUser: false,

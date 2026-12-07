@@ -35,7 +35,7 @@ const generateSubUnits = (): SubPartyFieldsFragment[] => {
   const active = Array.from({ length: ACTIVE_SUBUNIT_COUNT }, (_, i) => {
     const num = i + 1;
     return {
-      party: `urn:altinn:organization:identifier-sub:${num}`,
+      party: `urn:altinn:organization:identifier-no:${321000000 + num}`,
       partyType: 'Organization',
       name: `STORSELSKAP AVD ${pad(num)}`,
       isCurrentEndUser: false,
@@ -49,7 +49,7 @@ const generateSubUnits = (): SubPartyFieldsFragment[] => {
   const deleted = Array.from({ length: DELETED_SUBUNIT_COUNT }, (_, i) => {
     const num = i + 1;
     return {
-      party: `urn:altinn:organization:identifier-sub-deleted:${num}`,
+      party: `urn:altinn:organization:identifier-no:${322000000 + num}`,
       partyType: 'Organization',
       name: `STORSELSKAP NEDLAGT AVD ${pad(num)}`,
       isCurrentEndUser: false,
@@ -77,7 +77,7 @@ export const parties: PartyFieldsFragment[] = [
     hasOnlyAccessToSubParties: false,
   },
   {
-    party: 'urn:altinn:organization:identifier-no:1',
+    party: 'urn:altinn:organization:identifier-no:320000001',
     partyType: 'Organization',
     subParties: generateSubUnits(),
     name: 'STORSELSKAP AS',

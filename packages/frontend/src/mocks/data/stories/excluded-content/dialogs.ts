@@ -14,7 +14,7 @@ import {
 } from 'bff-types-generated';
 import { type MockDialog, mockDialog } from '../../base/mockDialog.ts';
 
-const firmaAs = 'urn:altinn:organization:identifier-no:1';
+const firmaAs = 'urn:altinn:organization:identifier-no:320000001';
 const serviceOwner = { actorType: ActorType.ServiceOwner, actorId: null, actorName: null };
 const party = { actorType: ActorType.PartyRepresentative, actorId: null, actorName: 'NORDMANN KARI' };
 
@@ -225,7 +225,7 @@ const hiddenTransmissionsTransmissions = [
 export const dialogs: MockDialog[] = [
   mockDialog({
     id: '019b0e1a-2c3d-7e4f-8a5b-000000000001',
-    party: 'urn:altinn:organization:identifier-no:1',
+    party: 'urn:altinn:organization:identifier-no:320000001',
     org: 'nav',
     status: DialogStatus.RequiresAttention,
     endUserContext: { systemLabels: [SystemLabel.Default] },

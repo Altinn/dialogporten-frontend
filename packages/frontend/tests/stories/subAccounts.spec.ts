@@ -14,7 +14,7 @@ test.describe('Multiselect subaccounts', () => {
   test('sub account menu is rendered when parent unit is selected', async ({ page }) => {
     await page.goto(defaultAppURL);
     await page.getByTestId('inbox-toolbar').getByRole('button', { name: 'Test Testesen' }).click();
-    await page.getByText('TTestbedrift AS Org. nr. : 2').click();
+    await page.getByText('TTestbedrift AS Org. nr. : 320 000 002').click();
     await expect(page.getByTestId('inbox-toolbar').getByRole('button', { name: 'Alle enheter' })).toBeVisible();
   });
 
@@ -23,7 +23,7 @@ test.describe('Multiselect subaccounts', () => {
 
     /* Select Testbedrift AS (parent) and check a subunit without dialog */
     await page.getByTestId('inbox-toolbar').getByRole('button', { name: 'Test Testesen' }).click();
-    await page.getByText('TTestbedrift AS Org. nr. : 2').click();
+    await page.getByText('TTestbedrift AS Org. nr. : 320 000 002').click();
     await expect(page.getByRole('link', { name: 'Innkalling til sesjon' })).toBeVisible();
     const toolbar = page.getByTestId('inbox-toolbar');
     // Sub-account entries render as role="option" inside the sub-account listbox; select by name.

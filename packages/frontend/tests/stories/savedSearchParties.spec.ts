@@ -11,8 +11,8 @@ import {
 } from './common';
 
 const BASE_URL = appUrlWithPlaywrightId('save-search-parties');
-const ORG_1_URN = 'urn:altinn:organization:identifier-no:1';
-const ORG_2_URN = 'urn:altinn:organization:identifier-no:2';
+const ORG_1_URN = 'urn:altinn:organization:identifier-no:320000001';
+const ORG_2_URN = 'urn:altinn:organization:identifier-no:320000002';
 // URLSearchParams encodes ':' as '%3A' in hrefs produced by buildSavedSearchURL
 const ORG_1_URN_ENCODED = encodeURIComponent(ORG_1_URN);
 const ORG_2_URN_ENCODED = encodeURIComponent(ORG_2_URN);

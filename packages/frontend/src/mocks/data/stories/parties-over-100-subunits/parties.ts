@@ -15,7 +15,7 @@ const generateSubUnits = (): SubPartyFieldsFragment[] =>
   Array.from({ length: SUBUNIT_COUNT }, (_, i) => {
     const num = i + 1;
     return {
-      party: `urn:altinn:organization:identifier-sub:${num}`,
+      party: `urn:altinn:organization:identifier-no:${321000000 + num}`,
       partyType: 'Organization',
       name: `STORSELSKAP AVD ${pad(num)}`,
       isCurrentEndUser: false,
@@ -40,7 +40,7 @@ export const parties: PartyFieldsFragment[] = [
     hasOnlyAccessToSubParties: false,
   },
   {
-    party: 'urn:altinn:organization:identifier-no:1',
+    party: 'urn:altinn:organization:identifier-no:320000001',
     partyType: 'Organization',
     subParties: generateSubUnits(),
     name: 'STORSELSKAP AS',

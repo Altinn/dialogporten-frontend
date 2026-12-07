@@ -39,7 +39,7 @@ export const dialogs: MockDialog[] = [
   ),
   makeDialog(
     '019241f7-5b00-7000-0000-000000000002',
-    'urn:altinn:organization:identifier-sub:1',
+    'urn:altinn:organization:identifier-no:321000001',
     'Underenhet melding i innboks',
   ),
 ];

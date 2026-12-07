@@ -14,7 +14,7 @@ export const parties: PartyFieldsFragment[] = [
     dateOfBirth: null,
   },
   {
-    party: 'urn:altinn:organization:identifier-no:1',
+    party: 'urn:altinn:organization:identifier-no:320000001',
     partyType: 'Organization',
     subParties: [],
     name: 'Firma AS',
@@ -26,7 +26,7 @@ export const parties: PartyFieldsFragment[] = [
     dateOfBirth: null,
   },
   {
-    party: 'urn:altinn:organization:identifier-no:2',
+    party: 'urn:altinn:organization:identifier-no:320000002',
     partyType: 'Organization',
     name: 'TESTBEDRIFT AS',
     isCurrentEndUser: false,
@@ -37,7 +37,7 @@ export const parties: PartyFieldsFragment[] = [
     partyUuid: 'urn:altinn:person:identifier-no:1337',
     subParties: [
       {
-        party: 'urn:altinn:organization:identifier-sub:1',
+        party: 'urn:altinn:organization:identifier-no:321000001',
         partyType: 'Organization',
         name: 'TESTBEDRIFT AS',
         isCurrentEndUser: false,
@@ -47,7 +47,7 @@ export const parties: PartyFieldsFragment[] = [
         dateOfBirth: null,
       },
       {
-        party: 'urn:altinn:organization:identifier-sub:2',
+        party: 'urn:altinn:organization:identifier-no:321000002',
         partyType: 'Organization',
         name: 'TESTBEDRIFT AS AVD OSLO',
         isCurrentEndUser: false,
@@ -59,7 +59,7 @@ export const parties: PartyFieldsFragment[] = [
     ],
   },
   {
-    party: 'urn:altinn:organization:identifier-mycompanyas-no:3',
+    party: 'urn:altinn:organization:identifier-no:324000003',
     partyType: 'Organization',
     name: 'MyCompany AS main',
     isCurrentEndUser: false,
@@ -70,7 +70,7 @@ export const parties: PartyFieldsFragment[] = [
     dateOfBirth: null,
     subParties: [
       {
-        party: 'urn:altinn:organization:id-mycompanyas-sub:1',
+        party: 'urn:altinn:organization:identifier-no:325000001',
         partyType: 'Organization',
         name: 'MyCompany AS main',
         isCurrentEndUser: false,
@@ -80,7 +80,7 @@ export const parties: PartyFieldsFragment[] = [
         dateOfBirth: null,
       },
       {
-        party: 'urn:altinn:organization:id-mycompanyas-sub:2',
+        party: 'urn:altinn:organization:identifier-no:325000002',
         partyType: 'Organization',
         name: 'MyCompany AS sub 2',
         isCurrentEndUser: false,
