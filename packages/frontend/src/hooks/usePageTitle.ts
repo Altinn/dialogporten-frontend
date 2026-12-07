@@ -2,6 +2,7 @@ import type { FilterState } from '@altinn/altinn-components';
 import type { TFunction } from 'i18next';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { setPageViewContext } from '../analytics/pageViewTitle.ts';
 
 interface PageTitleOptions {
   baseTitle: string;
@@ -28,11 +29,13 @@ export const usePageTitle = ({ baseTitle, searchValue, filterState, getFilterLab
   useEffect(() => {
     const translatedBaseTitle = translateInboxViewType(baseTitle, t);
     const titleParts: string[] = searchValue ? [] : [translatedBaseTitle];
+    const hasSearch = !!searchValue?.trim();
 
-    if (searchValue?.trim()) {
+    if (hasSearch) {
       titleParts.push(`${t('word.search')}: "${searchValue}"`);
     }
 
+    const activeFilterKeys: string[] = [];
     if (filterState && getFilterLabel) {
       const activeFilters: string[] = [];
       const filterEntries = Object.entries(filterState);
@@ -41,6 +44,7 @@ export const usePageTitle = ({ baseTitle, searchValue, filterState, getFilterLab
           const label = getFilterLabel(key, values, filterState);
           if (label) {
             activeFilters.push(label);
+            activeFilterKeys.push(key);
           }
         }
       }
@@ -51,5 +55,6 @@ export const usePageTitle = ({ baseTitle, searchValue, filterState, getFilterLab
     }
 
     document.title = titleParts.join(' + ') + ' - Altinn';
+    setPageViewContext({ hasSearch, filterKeys: activeFilterKeys });
   }, [baseTitle, searchValue, filterState, getFilterLabel, t]);
 };
