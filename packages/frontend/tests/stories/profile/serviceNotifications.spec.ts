@@ -21,6 +21,31 @@ const openServiceList = async (page: Page) => {
 };
 
 test.describe('Account Alerts - service notifications', () => {
+  test('the list fills the available height when services load on first open', async ({ page }) => {
+    const viewport = { width: 1024, height: 900 };
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => {
+      const fetch = window.fetch.bind(window);
+      const servicesReady = new Promise<void>((resolve) => {
+        window.addEventListener('release-service-resources', () => resolve(), { once: true });
+      });
+      window.fetch = async (input, init) => {
+        if (typeof init?.body === 'string' && init.body.includes('"operationName":"getServiceResources"')) {
+          await servicesReady;
+        }
+        return fetch(input, init);
+      };
+    });
+
+    const dialog = await openServiceList(page);
+    await expect(dialog.getByRole('img', { name: 'Laster tjenester' })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('release-service-resources')));
+
+    await expect(dialog.locator('[data-row-group="all"]').first()).toBeVisible();
+    await expect.poll(async () => (await dialog.boundingBox())?.height ?? 0).toBeGreaterThan(viewport.height - 80);
+    await expect(dialog.getByRole('button', { name: 'Lagre' })).toBeInViewport({ ratio: 1 });
+  });
+
   test('deprecated services are marked as expired', async ({ page }: { page: Page }) => {
     const dialog = await openServiceList(page);
 
