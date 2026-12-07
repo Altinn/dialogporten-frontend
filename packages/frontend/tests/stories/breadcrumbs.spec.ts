@@ -7,7 +7,7 @@ test.describe('Breadcrumbs', () => {
   test('if expected breadcrumps are there', async ({ page }) => {
     await page.goto(defaultAppURL);
 
-    await expect(page.getByRole('navigation', { name: 'Du er her:' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Brødsmulesti' })).toBeVisible();
 
     await getSidebarMenuItem(page, PageRoutes.drafts).click();
     await page.waitForURL(/\/drafts/);
