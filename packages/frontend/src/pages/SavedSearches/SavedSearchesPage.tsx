@@ -31,6 +31,7 @@ const EditBookmarkModal = ({ search, onClose, onSave }: EditBookmarkModalProps) 
       open={!!search}
       onClose={onClose}
       title={t('savedSearches.edit_title')}
+      closeTitle={t('word.close')}
       params={search?.params}
       buttons={[
         {

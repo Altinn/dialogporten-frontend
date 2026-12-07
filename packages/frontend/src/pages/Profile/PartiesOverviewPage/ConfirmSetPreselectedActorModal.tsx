@@ -20,6 +20,9 @@ export const ConfirmSetPreselectedActorModal = ({
 
   if (!showActor) return null;
 
+  const title =
+    showActor.operation === 'set' ? t('profile.set_preselected_party') : t('profile.unset_preselected_party');
+
   const handleConfirm = async () => {
     if (isSubmitting || !showActor?.party?.uuid) return;
     setIsSubmitting(true);
@@ -34,11 +37,9 @@ export const ConfirmSetPreselectedActorModal = ({
   };
 
   return (
-    <Modal open={!!showActor} onClose={onClose} closedBy="none">
+    <Modal aria-label={title} open={!!showActor} onClose={onClose} closedBy="none">
       <Typography>
-        <h1>
-          {showActor.operation === 'set' ? t('profile.set_preselected_party') : t('profile.unset_preselected_party')}
-        </h1>
+        <h1>{title}</h1>
         <p>
           {showActor.operation === 'set'
             ? t('profile.parties.confirm_set_preselected_actor', { name: showActor?.party?.name })
