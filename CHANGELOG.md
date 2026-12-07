@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.192.5](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.4...v1.192.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* **accounts:** match org numbers however they are spaced ([#4924](https://github.com/Altinn/dialogporten-frontend/issues/4924)) ([dae8abf](https://github.com/Altinn/dialogporten-frontend/commit/dae8abf79466cf878c0bb94a5ea16e86dd30b20a))
+
 ## [1.192.4](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.3...v1.192.4) (2026-12-07)
 
 
