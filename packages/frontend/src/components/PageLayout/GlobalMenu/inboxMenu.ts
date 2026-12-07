@@ -2,6 +2,7 @@ import type { MenuItemProps, MenuItemSize, MenuProps, Theme } from '@altinn/alti
 import {
   ArchiveIcon,
   BellIcon,
+  BookmarkIcon,
   Buildings2Icon,
   ChatExclamationmarkIcon,
   DocPencilIcon,
@@ -52,8 +53,11 @@ export function buildInboxMenu({
       defaultIconTheme: 'transparent' as Theme,
       defaultItemSize: 'sm' as MenuItemSize,
     },
+    'inbox-folders': {
+      divider: false,
+    },
     'profile-shortcut': {
-      divider: true,
+      divider: false,
       title: t('parties.current_end_user', { name: currentEndUserName ?? 'n/a' }),
     },
   };
@@ -210,7 +214,7 @@ export function buildInboxMenu({
       : [
           {
             id: '1',
-            groupId: '2',
+            groupId: 'profile-shortcut',
             icon: HeartIcon,
             size: 'sm' as MenuItemSize,
             title: t('sidebar.profile.parties'),
@@ -221,7 +225,7 @@ export function buildInboxMenu({
           },
           {
             id: '2',
-            groupId: '2',
+            groupId: 'profile-shortcut',
             icon: BellIcon,
             size: 'sm' as MenuItemSize,
             title: t('sidebar.profile.notifications'),
@@ -233,8 +237,8 @@ export function buildInboxMenu({
         ]),
     {
       id: '3',
-      groupId: 'saved-searches',
-      icon: MagnifyingGlassIcon,
+      groupId: 'profile-shortcut',
+      icon: BookmarkIcon,
       size: 'sm',
       title: t('sidebar.saved_searches'),
       selected: isRouteSelected(pathname, PageRoutes.savedSearches, fromView),
@@ -251,6 +255,7 @@ export function buildInboxMenu({
         ...item,
         items: (item.items ?? []).map((it) => ({
           ...it,
+          groupId: 'inbox-folders',
           dataTestId: (it['data-testid'] ?? '') + '-mobile-menu' + (it['data-testid'] ? '' : '-' + idx),
         })),
         dataTestId: (item['data-testid'] ?? '') + '-mobile-menu' + (item['data-testid'] ? '' : '-' + idx),
@@ -287,7 +292,6 @@ export function buildInboxMenu({
         }),
         selected: false,
       },
-      ...helpItems,
       {
         groupId: 'profile-shortcut',
         id: 'profile',
@@ -298,9 +302,9 @@ export function buildInboxMenu({
         icon: PersonCircleIcon,
         title: t('sidebar.profile'),
         selected: false,
-        expanded: true,
-        items: profileShortcutItems,
       },
+      ...profileShortcutItems,
+      ...helpItems,
     ],
   };
   const desktopMenu: MenuProps = {

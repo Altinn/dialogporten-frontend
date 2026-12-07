@@ -2,6 +2,7 @@ import type { MenuItemProps, MenuItemSize, MenuProps, Theme } from '@altinn/alti
 import { formatDisplayName } from '@altinn/altinn-components';
 import {
   BellIcon,
+  BookmarkIcon,
   Buildings2Icon,
   ChatExclamationmarkIcon,
   HeartIcon,
@@ -49,7 +50,7 @@ export function buildProfileMenu({
       defaultItemSize: 'sm' as MenuItemSize,
     },
     'profile-shortcut': {
-      divider: true,
+      divider: false,
       title: t('parties.current_end_user', { name: currentEndUserName ?? 'n/a' }),
     },
   };
@@ -238,13 +239,18 @@ export function buildProfileMenu({
     groups: menuGroups,
     items: [
       ...globalMenuItems,
-      ...helpItems,
       {
         ...profileMenuItem,
         selected: isRouteSelected(pathname, PageRoutes.profile, fromView),
-        expanded: true,
-        items: profileItems[0]?.items?.map((item) => ({ ...item, size: 'sm' })),
       },
+      ...(profileItems[0]?.items ?? []).map((item) => ({
+        ...item,
+        groupId: 'profile-shortcut',
+        size: 'sm' as MenuItemSize,
+        // Saved searches use a bookmark in the main menu, as in altinn-components
+        icon: item.icon === MagnifyingGlassIcon ? BookmarkIcon : item.icon,
+      })),
+      ...helpItems,
     ],
   };
 
