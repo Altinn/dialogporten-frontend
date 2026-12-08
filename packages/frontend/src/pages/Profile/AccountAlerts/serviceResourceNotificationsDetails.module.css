@@ -1,3 +1,7 @@
+dialog:has(.serviceList) {
+  max-height: calc(100dvh - 2rem);
+}
+
 .groupHeader {
   display: flex;
   align-items: flex-end;

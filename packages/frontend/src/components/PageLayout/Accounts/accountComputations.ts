@@ -124,7 +124,7 @@ export const mapOrgItemToAccount = (
     : undefined;
   return {
     id: party.party,
-    searchWords: [orgNo, formattedId.replaceAll('\u2009', ' '), party.name],
+    searchWords: [orgNo, party.name],
     ssnOrOrgNo: orgNo,
     name: party.name,
     title: party.name,

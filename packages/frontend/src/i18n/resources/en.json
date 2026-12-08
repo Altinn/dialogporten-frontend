@@ -41,7 +41,7 @@
   "hidden_items.tooltip": "The sender has hidden these because you do not have access.",
   "badge.deleted": "Deleted",
   "badge.you": "You",
-  "breadcrumbs.aria_label": "Du er her:",
+  "breadcrumbs.aria_label": "Breadcrumb",
   "component.archive": "Archive",
   "component.bin": "Bin",
   "component.drafts": "Drafts",

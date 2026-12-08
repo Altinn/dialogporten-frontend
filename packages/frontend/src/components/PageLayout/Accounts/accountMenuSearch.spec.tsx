@@ -107,6 +107,7 @@ describe('account toolbar menu search', () => {
   it.each([
     ['without spaces', '974760673'],
     ['with spaces', '974 760 673'],
+    ['with spaces in other places', '97 4760 673'],
     ['with thin spaces as displayed', '974\u2009760\u2009673'],
     ['with non-breaking spaces', '974\u00a0760\u00a0673'],
     ['partially with spaces', '974 76'],
