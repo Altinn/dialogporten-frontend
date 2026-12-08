@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, type LinkProps, useLocation, useNavigate } from 'react-router';
 import { Analytics } from '../../analytics/analytics.ts';
 import { ANALYTICS_EVENTS } from '../../analytics/analyticsEvents.ts';
+import { getPartySwitchTarget, trackPartySwitch } from '../../analytics/partySwitch.ts';
 import { useParties } from '../../api/hooks/useParties.ts';
 import { updateLanguage } from '../../api/queries.ts';
 import { createFiltersURLQuery, getFrontPageLink } from '../../auth/url.ts';
@@ -87,6 +88,12 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
         return;
       }
 
+      trackPartySwitch({
+        source: 'header',
+        toType: getPartySwitchTarget(party.partyType),
+        wasFavorite: favoritesGroup?.parties?.includes(accountUuid) ?? false,
+      });
+
       if (party.partyType === 'Person') {
         setSelectedPartyIds([party.party], null);
         if (location.pathname.startsWith('/inbox/')) {
@@ -103,7 +110,16 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
         });
       }
     },
-    [isProfile, partyGraph, selectedParties, setSelectedPartyIds, location.pathname, location.search, navigate],
+    [
+      isProfile,
+      partyGraph,
+      selectedParties,
+      favoritesGroup?.parties,
+      setSelectedPartyIds,
+      location.pathname,
+      location.search,
+      navigate,
+    ],
   );
 
   const handleShowDeletedUnitsChange = useCallback(

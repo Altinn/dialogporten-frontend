@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { PartyFieldsFragment } from 'bff-types-generated';
 import { useSearchParams } from 'react-router';
+import { getUserContext, type UserContext } from '../../analytics/userContext.ts';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 import { getSelectedGroupFromQueryParams, type PartyGroup } from '../../pages/Inbox/queryParams.ts';
 import type { PartyGraph } from '../../utils/partyGraph.ts';
@@ -164,6 +165,14 @@ export const useSILegacyParties = (): SILegacyPartyInfo[] => {
   const { data = EMPTY_SI_LEGACY_PARTIES } = useQuery({
     ...partiesQueryOptions,
     select: selectSILegacyParties,
+  });
+  return data;
+};
+
+export const usePartyCountBuckets = (): UserContext | undefined => {
+  const { data } = useQuery({
+    ...partiesQueryOptions,
+    select: getUserContext,
   });
   return data;
 };
