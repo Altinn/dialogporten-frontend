@@ -119,78 +119,9 @@ import { ReactPlugin } from '@microsoft/applicationinsights-react-js';
 
 Application Insights only runs when `global.enableCookieBanner` is on and the user has accepted statistics cookies in the cookie banner. With the flag off there is no way to give consent, so it stays off. Rejecting, or withdrawing consent through the footer's cookie link, unloads the SDK if it is running and removes its `ai_user` and `ai_session` cookies and the `ai_session` localStorage entry.
 
-### Party and Dialog Statistics
+### Usage Statistics
 
-The frontend reports how many parties and dialogs users have, and how they switch party. Counts are always sent as buckets, never as exact numbers, and no party identifiers, names, organisation numbers or search text are sent.
-
-#### User context
-
-Once the parties have loaded, the telemetry initializer adds these properties to every page view and custom event. Telemetry sent before that leaves them out. `useTelemetryUserContext`, called from `App`, keeps them up to date.
-
-| Property | Counts |
-| --- | --- |
-| `user.partyCountBucket` | Every party the user can act for |
-| `user.organizationCountBucket` | Organisations, including sub-units |
-| `user.personCountBucket` | Persons, including the user and self-identified users |
-
-The buckets are `0`, `1`, `2–5`, `6–20`, `21–100`, `101–1000` and `1001–10000`, then steps of 10,000 from `10001–20000` up to `90001–100000`, and finally `100000+`, which means more than 100,000. Each party is counted once by its URN. Deleted parties count whatever the "show deleted" setting is. A parent organisation the user can only reach the sub-units of does not count.
-
-#### Dialog count
-
-The `Inbox` page view has `inbox.dialogCountBucket`: the number of dialogs on the first result page of the view the user had open when they left the page. The buckets are `0`, `1`, `2–5`, `6–20`, `21–99` and `100+`, where `100+` means a full page or more. There is no total count from Dialogporten, so a larger number cannot be told apart.
-
-The property is left out while the list loads, when loading fails, and when a party, service or service owner limit stops the query. A page view ends when the user leaves the page, and switching party inside the inbox does not start a new one, so the count describes the last party and filters the user looked at. `page.title` says whether search or filters were on.
-
-#### Party switches
-
-The `Party.Switch` event is sent when the user changes the selection in one of the account menus:
-
-| Property | Value |
-| --- | --- |
-| `switch.source` | `header` (account selector in the global header), `inbox_toolbar` (account menu in the inbox toolbar) or `sub_accounts` (sub-unit menu in the inbox toolbar) |
-| `switch.toType` | The selection the user ends up with: `person`, `organization`, `all_organizations` or `all_persons` |
-| `switch.usedSearch` | `true` if the user typed a search in the menu while it was open. Not sent for `header`, because the account selector in altinn-components does not report searches |
-| `switch.wasFavorite` | `header` only: whether the chosen party is one of the user's favourites |
-| `viewport.width` | Window width at the time of the switch |
-
-Picking the party or group that is already selected is not a switch, unless it clears a choice in the sub-unit menu. Every tick in the sub-unit menu is a switch, so report `sub_accounts` separately from the two account menus. Changes that come from the URL, such as links, saved searches, the back button or the party restored from the cookie, are not counted, and neither is paging in the account navigator.
-
-Roles such as accountant or board chair are not available in the frontend. Segment users by behaviour (active days, working hours), device and party count instead. `user_Id` comes from the `ai_user` cookie, so it identifies a browser, not a person.
-
-#### Example Queries
-
-Users per device type and party count bucket, from the Logs blade in Application Insights:
-
-```kusto
-pageViews
-| where timestamp > ago(30d) and isnotempty(customDimensions["user.partyCountBucket"])
-| extend width = toint(customDimensions["viewport.width"])
-| extend device = case(width < 768, "mobile", width < 1024, "tablet", "desktop")
-| summarize users = dcount(user_Id) by device, partyCountBucket = tostring(customDimensions["user.partyCountBucket"])
-```
-
-Share of switches made in each account menu, and how often the user searched first:
-
-```kusto
-customEvents
-| where timestamp > ago(30d) and name == "Party.Switch" and customDimensions["switch.source"] != "sub_accounts"
-| summarize switches = count(), searched = countif(customDimensions["switch.usedSearch"] == "true") by source = tostring(customDimensions["switch.source"])
-| extend share = round(100.0 * switches / toscalar(customEvents | where timestamp > ago(30d) and name == "Party.Switch" and customDimensions["switch.source"] != "sub_accounts" | count), 1)
-```
-
-Party switches per active day, counting days without a switch:
-
-```kusto
-let activeDays = pageViews
-| where timestamp > ago(30d)
-| summarize by user_Id, day = startofday(timestamp);
-let switchDays = customEvents
-| where timestamp > ago(30d) and name == "Party.Switch" and customDimensions["switch.source"] != "sub_accounts"
-| summarize switches = count() by user_Id, day = startofday(timestamp);
-activeDays
-| join kind=leftouter switchDays on user_Id, day
-| summarize switchesPerActiveDay = avg(coalesce(switches, long(0))), daysWithSwitch = countif(switches > 0), activeDays = count()
-```
+What the frontend sends for usage statistics is described in [Instrumentation: usage statistics](../instrumentation-statistics/).
 
 ### Trace Correlation
 
@@ -230,10 +161,6 @@ deployed environments set `applicationInsightsDisableDependencyTracking` to `'tr
 telemetry initializer drops every `RemoteDependencyData` envelope when that flag is on. The
 correlation described above works, but the resulting telemetry does not reach Application
 Insights until that parameter is flipped in `.azure/applications/frontend/*.bicepparam`.
-
-### Usage Statistics
-
-What the frontend sends for usage statistics is described in [Instrumentation: usage statistics](../instrumentation-statistics/).
 
 ### Error Filtering
 
