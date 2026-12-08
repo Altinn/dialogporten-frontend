@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, type LinkProps, useLocation, useNavigate } from 'react-router';
 import { Analytics } from '../../analytics/analytics.ts';
 import { ANALYTICS_EVENTS } from '../../analytics/analyticsEvents.ts';
+import { trackSearchSubmit } from '../../analytics/searchSubmit.ts';
 import { useParties } from '../../api/hooks/useParties.ts';
 import { updateLanguage } from '../../api/queries.ts';
 import { createFiltersURLQuery, getFrontPageLink } from '../../auth/url.ts';
@@ -249,6 +250,7 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
           'aria-label': t('search.autocomplete.searchInInbox', { query: searchValue }),
           onClick: () => {
             const prunedSearchQuery = pruneSearchValue(searchValue);
+            trackSearchSubmit('text_only', prunedSearchQuery, activeFilters);
             navigate(`${location.pathname}${pruneSearchQueryParams(location.search, { search: prunedSearchQuery })}`);
           },
           as: 'button',
@@ -275,6 +277,7 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
             />
           ),
           onClick: () => {
+            trackSearchSubmit('text_with_filters', searchValue, activeFilters);
             const currentURL = new URL(window.location.href);
             const allowedFilters = Object.values(FilterCategory);
             const updatedURL = createFiltersURLQuery(filterState ?? {}, allowedFilters, currentURL.toString());

@@ -158,6 +158,10 @@ telemetry initializer drops every `RemoteDependencyData` envelope when that flag
 correlation described above works, but the resulting telemetry does not reach Application
 Insights until that parameter is flipped in `.azure/applications/frontend/*.bicepparam`.
 
+### Usage Statistics
+
+What the frontend sends for usage statistics is described in [Instrumentation: usage statistics](../instrumentation-statistics/).
+
 ### Error Filtering
 
 The frontend implements intelligent error filtering to reduce noise:
