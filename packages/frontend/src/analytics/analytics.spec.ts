@@ -269,4 +269,70 @@ describe('page view telemetry', () => {
     expect(properties).toHaveProperty('page.title', 'Inbox + Search + Filters: org');
     expect(JSON.stringify([name, url, properties])).not.toContain('Tax return');
   });
+
+  it('adds the properties a page set to that page view only, and only once', async () => {
+    const { Analytics, setAnalyticsEnabled } = await importAnalytics();
+    const { setPageViewProperties } = await import('./pageViewProperties.ts');
+    setAnalyticsEnabled(true);
+    window.history.replaceState({}, '', '/inbox');
+    setPageViewProperties({ 'inbox.dialogCountBucket': '6–20' });
+    const pageInfo = (pathname: string) => ({
+      url: `https://app.localhost${pathname}`,
+      pathname,
+      search: '',
+      hash: '',
+      state: '',
+    });
+
+    Analytics.stopPageTracking(pageInfo('/inbox/dialog-id'));
+    Analytics.stopPageTracking(pageInfo('/inbox'));
+    Analytics.stopPageTracking(pageInfo('/inbox'));
+
+    const [otherPage, inbox, laterInboxVisit] = mockStopTrackPage.mock.calls.map(([, , properties]) => properties);
+    expect(otherPage).not.toHaveProperty('inbox.dialogCountBucket');
+    expect(inbox).toHaveProperty('inbox.dialogCountBucket', '6–20');
+    expect(laterInboxVisit).not.toHaveProperty('inbox.dialogCountBucket');
+    window.history.replaceState({}, '', '/');
+  });
+});
+
+describe('user context telemetry', () => {
+  const userContext = {
+    'user.partyCountBucket': '6–20',
+    'user.organizationCountBucket': '2–5',
+    'user.personCountBucket': '1',
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv('PROD', true);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const runInitializer = async (baseType: string, withUserContext = true) => {
+    const { setAnalyticsEnabled, setUserContext } = await importAnalytics();
+    setAnalyticsEnabled(true);
+    if (withUserContext) {
+      setUserContext(userContext);
+    }
+    const initializer = mockAddTelemetryInitializer.mock.calls[0][0] as (envelope: unknown) => boolean;
+    const envelope: { baseType: string; baseData: object; data?: Record<string, string> } = { baseType, baseData: {} };
+    initializer(envelope);
+    return envelope.data;
+  };
+
+  it.each(['PageviewData', 'EventData'])('adds the party count buckets to %s', async (baseType) => {
+    expect(await runInitializer(baseType)).toEqual(userContext);
+  });
+
+  it.each(['ExceptionData', 'RemoteDependencyData'])('leaves the party count buckets off %s', async (baseType) => {
+    expect(await runInitializer(baseType)).toBeUndefined();
+  });
+
+  it('leaves the party count buckets out until the parties have loaded', async () => {
+    expect(await runInitializer('PageviewData', false)).toBeUndefined();
+  });
 });

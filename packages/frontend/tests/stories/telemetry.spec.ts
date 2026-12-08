@@ -29,6 +29,57 @@ test.describe('Telemetry', () => {
     expect(dialogDetails.data?.baseData?.properties?.refUri).toBe('');
   });
 
+  test('sends party count buckets, the Inbox dialog count and party switches without identifiers', async ({ page }) => {
+    const userContext = {
+      'user.partyCountBucket': '6–20',
+      'user.organizationCountBucket': '2–5',
+      'user.personCountBucket': '1',
+    };
+
+    await page.goto(appUrlWithPlaywrightId('telemetry'));
+    await getCookieBanner(page).getByRole('button', { name: 'Ja' }).click();
+    await expect(page.getByRole('link', { name: 'Skatten din for 2022' })).toBeVisible();
+
+    await page.getByRole('banner').getByRole('button', { name: 'Test Testesen', exact: false }).click();
+    await page.getByRole('button', { name: 'Firma AS', exact: true }).click();
+    await expect(page).toHaveURL(/party=/);
+
+    await page.locator('#toolbar-menu-root > button').click();
+    await page.getByRole('option', { name: 'Alle virksomheter', exact: true }).click();
+
+    const getPartySwitches = async () =>
+      (await getTelemetry(page, { baseType: 'EventData', name: 'Party.Switch' })).map(
+        (item) => item.data?.baseData?.properties ?? {},
+      );
+    await expect.poll(getPartySwitches).toEqual([
+      expect.objectContaining({
+        ...userContext,
+        'switch.source': 'header',
+        'switch.toType': 'organization',
+        'switch.wasFavorite': 'false',
+      }),
+      expect.objectContaining({
+        ...userContext,
+        'switch.source': 'inbox_toolbar',
+        'switch.toType': 'all_organizations',
+        'switch.usedSearch': 'false',
+      }),
+    ]);
+    const partySwitches = JSON.stringify(await getPartySwitches());
+    for (const identifying of ['urn:', '320000001', 'Firma', 'Testesen']) {
+      expect(partySwitches).not.toContain(identifying);
+    }
+
+    await page.getByRole('link', { name: 'Innkalling til sesjon' }).click();
+    await expect
+      .poll(async () =>
+        (await getTelemetry(page, { baseType: 'PageviewData', name: 'Inbox' })).map(
+          (item) => item.data?.baseData?.properties ?? {},
+        ),
+      )
+      .toEqual([expect.objectContaining({ ...userContext, 'inbox.dialogCountBucket': '1' })]);
+  });
+
   test('tracks an uncaught error once, also without an error object, and drops injected-script errors', async ({
     page,
   }) => {
