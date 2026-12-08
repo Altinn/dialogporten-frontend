@@ -63,7 +63,6 @@ interface UseDialogsProps {
 
 interface UseDialogsOutput {
   dialogs: InboxItemInput[];
-  isSuccess: boolean;
   isLoading: boolean;
   isError: boolean;
   fetchNextPage: () => void;
@@ -106,8 +105,6 @@ export const useDialogs = ({
     () => (isPartyIdsOverridden ? partyIdsOverride : getPartyIds(partiesToUse)),
     [isPartyIdsOverridden, partyIdsOverride, partiesToUse],
   );
-  const previousTokensRef = useRef<string>('');
-  const viewTypeKey = viewType ?? 'global';
   const queryPartyURIs = allOrganizationsSelected && !isPartyIdsOverridden && serviceResources?.length ? [] : partyIds;
   const serviceOwners = useMemo(
     () => (Array.isArray(filterState?.org) ? (filterState.org as string[]) : []),
@@ -136,9 +133,9 @@ export const useDialogs = ({
   const queryVariableKey = removeUndefinedValues(queryVariables);
   const previousPartyIdsRef = useRef<string[]>([]);
 
-  const { data, isSuccess, isLoading, isFetching, isError, fetchNextPage, isFetchingNextPage, isPlaceholderData } =
+  const { data, isLoading, isFetching, isError, fetchNextPage, isFetchingNextPage, isPlaceholderData } =
     useAuthenticatedInfiniteQuery<GetAllDialogsForPartiesQuery>({
-      queryKey: [QUERY_KEYS.DIALOGS, partyIds, viewTypeKey, queryVariableKey, search, serviceResources],
+      queryKey: [QUERY_KEYS.DIALOGS, partyIds, viewType, queryVariableKey, search, serviceResources],
       staleTime: 1000 * 60 * 10,
       gcTime: 0,
       retry: 3,
@@ -158,14 +155,9 @@ export const useDialogs = ({
         const hasNextPage = lastPage?.searchDialogs?.hasNextPage;
         const continuationToken = lastPage?.searchDialogs?.continuationToken;
         if (hasNextPage && typeof continuationToken === 'string') {
-          previousTokensRef.current = continuationToken;
           return continuationToken;
         }
       },
-      getPreviousPageParam(): unknown | undefined | null {
-        return previousTokensRef;
-      },
-      initialData: undefined,
       initialPageParam: undefined,
       placeholderData: keepPreviousData,
     });
@@ -234,7 +226,6 @@ export const useDialogs = ({
 
   return {
     isLoading: isActuallyLoading,
-    isSuccess,
     isError,
     fetchNextPage,
     dialogs,
