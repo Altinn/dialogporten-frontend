@@ -24,6 +24,7 @@ export const ANALYTICS_EVENTS = {
   // User Actions
   USER_LOGOUT: 'User.Logout',
   USER_LANGUAGE_CHANGE_SUCCESS: 'User.Language.ChangeSuccess',
+  PARTY_SWITCH: 'Party.Switch',
 
   // Dialog Move Actions
   DIALOG_MOVE_TO_INBOX_SUCCESS: 'Dialog.Move.ToInbox.Success',
