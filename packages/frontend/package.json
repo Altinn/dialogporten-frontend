@@ -25,7 +25,7 @@
     "doctor": "npx react-doctor@latest"
   },
   "dependencies": {
-    "@altinn/altinn-components": "file:local\\altinn-altinn-components-0.81.6.tgz",
+    "@altinn/altinn-components": "0.82.0",
     "@microsoft/applicationinsights-react-js": "19.4.1",
     "@microsoft/applicationinsights-web": "3.4.3",
     "@navikt/aksel-icons": "7.40.0",
