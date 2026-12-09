@@ -1,13 +1,11 @@
 import type { MenuItemProps, MenuItemSize, MenuProps, Theme } from '@altinn/altinn-components';
 import {
   ArchiveIcon,
-  BellIcon,
   BookmarkIcon,
   Buildings2Icon,
   ChatExclamationmarkIcon,
   DocPencilIcon,
   FileCheckmarkIcon,
-  HeartIcon,
   InboxFillIcon,
   MagnifyingGlassIcon,
   MenuGridIcon,
@@ -20,24 +18,16 @@ import { getAccessAMUILink, getInfoPortalLink } from '../../../auth';
 import { i18n } from '../../../i18n/config.ts';
 import { pruneSearchQueryParams } from '../../../pages/Inbox/queryParams.ts';
 import { PageRoutes } from '../../../pages/routes.ts';
-import { createMenuItemComponent, isRouteSelected } from './shared.tsx';
+import {
+  buildProfileShortcutItems,
+  createMenuItemComponent,
+  isRouteSelected,
+  type MenuBuilderArgs,
+} from './shared.tsx';
 import type { UseGlobalMenuProps } from './useGlobalMenu.ts';
 
-export function buildInboxMenu({
-  t,
-  currentEndUserName,
-  pathname,
-  currentSearchQuery,
-  fromView,
-  hasOnlySelfParty,
-}: {
-  t: (key: string, vars?: Record<string, string>) => string;
-  currentEndUserName?: string;
-  pathname: string;
-  currentSearchQuery: string;
-  fromView?: string;
-  hasOnlySelfParty: boolean;
-}): UseGlobalMenuProps {
+export function buildInboxMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
+  const { t, currentEndUserName, pathname, currentSearchQuery, fromView } = args;
   const menuGroups = {
     shortcuts: {
       divider: true,
@@ -88,7 +78,7 @@ export function buildInboxMenu({
       id: 'saved-searches',
       'data-testid': 'sidebar-saved-searches',
       groupId: 'shortcuts-profile',
-      icon: MagnifyingGlassIcon,
+      icon: BookmarkIcon,
       title: t('sidebar.saved_searches'),
       selected: isRouteSelected(pathname, PageRoutes.savedSearches, fromView),
       as: createMenuItemComponent({
@@ -208,45 +198,7 @@ export function buildInboxMenu({
     ],
   };
 
-  const profileShortcutItems: MenuItemProps[] = [
-    ...(hasOnlySelfParty
-      ? []
-      : [
-          {
-            id: '1',
-            groupId: 'profile-shortcut',
-            icon: HeartIcon,
-            size: 'sm' as MenuItemSize,
-            title: t('sidebar.profile.parties'),
-            selected: isRouteSelected(pathname, PageRoutes.partiesOverview, fromView),
-            as: createMenuItemComponent({
-              to: PageRoutes.partiesOverview + pruneSearchQueryParams(currentSearchQuery),
-            }),
-          },
-          {
-            id: '2',
-            groupId: 'profile-shortcut',
-            icon: BellIcon,
-            size: 'sm' as MenuItemSize,
-            title: t('sidebar.profile.notifications'),
-            selected: isRouteSelected(pathname, PageRoutes.notifications, fromView),
-            as: createMenuItemComponent({
-              to: PageRoutes.notifications + pruneSearchQueryParams(currentSearchQuery),
-            }),
-          },
-        ]),
-    {
-      id: '3',
-      groupId: 'profile-shortcut',
-      icon: BookmarkIcon,
-      size: 'sm',
-      title: t('sidebar.saved_searches'),
-      selected: isRouteSelected(pathname, PageRoutes.savedSearches, fromView),
-      as: createMenuItemComponent({
-        to: PageRoutes.savedSearches + pruneSearchQueryParams(currentSearchQuery),
-      }),
-    },
-  ];
+  const profileShortcutItems = buildProfileShortcutItems(args, 'globalMenu');
 
   const mobileMenu: MenuProps = {
     groups: menuGroups,
