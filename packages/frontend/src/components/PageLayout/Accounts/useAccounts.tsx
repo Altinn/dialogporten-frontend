@@ -8,14 +8,16 @@ import {
 } from '@altinn/altinn-components';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PartyFieldsFragment } from 'bff-types-generated';
-import { type ChangeEvent, type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { getGroupSwitchTarget, trackPartySwitch } from '../../../analytics/partySwitch.ts';
 import { MAX_DIALOG_PARTY_SIZE } from '../../../api/hooks/useDialogs.tsx';
 import { QUERY_KEYS } from '../../../constants/queryKeys.ts';
 import {
   FixedGlobalQueryParams,
   getSelectedGroupFromQueryParams,
+  getSelectedSubAccountsFromQueryParams,
   type PartyGroup,
   PartyGroups,
 } from '../../../pages/Inbox/queryParams.ts';
@@ -95,6 +97,7 @@ export const useAccounts = ({
   const navigate = useNavigate();
   const { user, favoritesGroup, shouldShowDeletedEntities } = useProfile();
   const [searchString, setSearchString] = useState<string>('');
+  const usedSearchRef = useRef(false);
   const queryClient = useQueryClient();
   const SHOW_SEARCH_THRESHOLD = 5;
   const VIRTUALIZE_THRESHOLD = 20;
@@ -431,10 +434,16 @@ export const useAccounts = ({
           ? (partyId as PartyGroup)
           : null;
       const isPersonAccount = !selectedGroupId && partyId.includes('person');
-      const isGroupCurrentlySelected = getSelectedGroupFromQueryParams(search) !== null;
+      const currentGroup = getSelectedGroupFromQueryParams(search);
+      const isGroupCurrentlySelected = currentGroup !== null;
       const isCurrentAccount = partyId === selectedParties[0]?.party;
 
       if (isCurrentAccount && !isGroupCurrentlySelected) return;
+
+      const isSelectionChange =
+        !selectedGroupId ||
+        selectedGroupId !== currentGroup ||
+        getSelectedSubAccountsFromQueryParams(search).length > 0;
 
       queryClient.setQueryData([QUERY_KEYS.SELECTED_SUB_ACCOUNTS], []);
 
@@ -459,6 +468,14 @@ export const useAccounts = ({
         search.delete(FixedGlobalQueryParams.subAccounts);
         navigate(`${route}?${search.toString()}`, { replace: true });
       }
+
+      if (isSelectionChange) {
+        trackPartySwitch({
+          source: 'inbox_toolbar',
+          toType: selectedGroupId ? getGroupSwitchTarget(selectedGroupId) : isPersonAccount ? 'person' : 'organization',
+          usedSearch: usedSearchRef.current,
+        });
+      }
     },
     [selectedParties, queryClient, setSelectedPartyIds, partyGraph, navigate],
   );
@@ -477,6 +494,7 @@ export const useAccounts = ({
   }, [assembledAccounts, hasSearchQuery]);
 
   const onAccountMenuOpenChange = useCallback((open: boolean) => {
+    usedSearchRef.current = false;
     if (!open) setSearchString('');
   }, []);
 
@@ -490,6 +508,9 @@ export const useAccounts = ({
             value: searchString,
             onChange: (event: ChangeEvent<HTMLInputElement>) => {
               setSearchString(event.target.value);
+              if (event.target.value.trim()) {
+                usedSearchRef.current = true;
+              }
             },
             onClear: () => setSearchString(''),
             placeholder: t('inbox.search.placeholder'),

@@ -1,8 +1,9 @@
-import type { MenuItemGroups, MenuItemProps } from '@altinn/altinn-components';
+import type { MenuItemGroups, MenuItemProps, MenuListSearchProps } from '@altinn/altinn-components';
 import type { PartyFieldsFragment } from 'bff-types-generated';
-import { useCallback, useMemo, useRef } from 'react';
+import { type ChangeEvent, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { getGroupSwitchTarget, type PartySwitchTarget, trackPartySwitch } from '../../analytics/partySwitch.ts';
 import { MAX_DIALOG_PARTY_SIZE } from '../../api/hooks/useDialogs.tsx';
 import type { PartyItemProp } from '../../components/PageLayout/Accounts/useAccounts.tsx';
 import {
@@ -23,8 +24,10 @@ interface UseSubAccountsProps {
 interface UseSubAccountsOutput {
   subAccounts: MenuItemProps[];
   onSelectSubAccount: (id: string) => void;
+  onSubAccountMenuOpenChange: (open: boolean) => void;
   subAccountGroups: MenuItemGroups;
   searchable: boolean;
+  subAccountSearch: MenuListSearchProps | undefined;
   getSubAccountLabel: () => string;
   subAccountsMenuTitle: string;
   partyIdsOverride: string[];
@@ -199,18 +202,40 @@ export const useSubAccounts = ({
   const updateRef = useRef(updateSelectedSubAccountIds);
   updateRef.current = updateSelectedSubAccountIds;
 
-  const onSelectSubAccount = useCallback((id: string) => {
-    if (!id || id === ALL_SUB_ACCOUNTS_ID) {
-      updateRef.current([]);
-      return;
-    }
+  const usedSearchRef = useRef(false);
+  const switchTargetsRef = useRef<{ fullSelection: PartySwitchTarget; restrictedSelection: PartySwitchTarget }>({
+    fullSelection: 'organization',
+    restrictedSelection: 'organization',
+  });
+  switchTargetsRef.current = {
+    fullSelection: selectedGroup ? getGroupSwitchTarget(selectedGroup) : 'organization',
+    restrictedSelection: allPersonsSelected ? 'person' : 'organization',
+  };
 
+  const onSelectSubAccount = useCallback((id: string) => {
     const current = selectedSubAccountIdsRef.current;
-    if (current.includes(id)) {
-      updateRef.current(current.filter((item: string) => item !== id));
+    let next: string[];
+    if (!id || id === ALL_SUB_ACCOUNTS_ID) {
+      next = [];
+    } else if (current.includes(id)) {
+      next = current.filter((item: string) => item !== id);
     } else {
-      updateRef.current([...current, id]);
+      next = [...current, id];
     }
+    updateRef.current(next);
+
+    if (current.length > 0 || next.length > 0) {
+      const { fullSelection, restrictedSelection } = switchTargetsRef.current;
+      trackPartySwitch({
+        source: 'sub_accounts',
+        toType: next.length > 0 ? restrictedSelection : fullSelection,
+        usedSearch: usedSearchRef.current,
+      });
+    }
+  }, []);
+
+  const onSubAccountMenuOpenChange = useCallback(() => {
+    usedSearchRef.current = false;
   }, []);
 
   const subAccounts = useMemo<MenuItemProps[]>(() => {
@@ -309,13 +334,31 @@ export const useSubAccounts = ({
     },
   };
 
+  const searchable = subAccounts.length > 2;
+  const subAccountSearch = useMemo<MenuListSearchProps | undefined>(
+    () =>
+      searchable
+        ? {
+            name: 'search',
+            onChange: (event: ChangeEvent<HTMLInputElement>) => {
+              if (event.target.value.trim()) {
+                usedSearchRef.current = true;
+              }
+            },
+          }
+        : undefined,
+    [searchable],
+  );
+
   return {
     subAccounts,
     onSelectSubAccount,
+    onSubAccountMenuOpenChange,
     getSubAccountLabel,
     subAccountsMenuTitle,
     partyIdsOverride: selectedSubAccountIds,
-    searchable: subAccounts.length > 2,
+    searchable,
+    subAccountSearch,
     subAccountGroups: groups,
     showPageLabel,
     accountNavigatorHidden,
