@@ -101,3 +101,28 @@ customEvents
 | summarize searches = count() by option = tostring(customDimensions["search.option"]), kind = tostring(customDimensions["search.kind"])
 | extend share = round(100.0 * searches / toscalar(customEvents | where timestamp > ago(30d) and name == "Inbox.Search.Submit" | count), 1)
 ```
+
+## Inbox filters
+
+`Inbox.Filter.Change` is sent when the user changes a filter in the inbox.
+
+| Property | Value |
+| --- | --- |
+| `filter.category` | `org`, `status`, `systemLabel`, `isContentSeen`, `updated`, `service` or `dateRange` (a custom from and to date) |
+| `filter.action` | `add` when a value is added, `remove` when one is removed, or `clear` when the user resets all filters, one event per active category |
+| `filter.value` | The added or removed value. Only sent for `status`, `systemLabel`, `isContentSeen` and `updated`, never for service owners, services or dates |
+| `filter.selectedCount` | Number of selected values in the category after the change |
+| `filter.activeCategories` | All active categories after the change, for example `org,status` |
+| `filter.source` | Where the change was made: `toolbar` (the filter bar) or `scope_shortcut` (the folder shortcuts above the search results) |
+| `hasSearchText` | Whether a search of at least three characters is active |
+
+Switching between the options in `updated`, for example from today to this week, is sent as `add` with the new option. The helpers are in `analytics/filterChange.ts`.
+
+Most used filter categories and values:
+
+```kusto
+customEvents
+| where timestamp > ago(30d) and name == "Inbox.Filter.Change" and customDimensions["filter.action"] == "add"
+| summarize changes = count() by category = tostring(customDimensions["filter.category"]), value = tostring(customDimensions["filter.value"])
+| order by changes desc
+```

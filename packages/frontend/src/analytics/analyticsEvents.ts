@@ -44,6 +44,7 @@ export const ANALYTICS_EVENTS = {
 
   // Inbox Search
   INBOX_SEARCH_SUBMIT: 'Inbox.Search.Submit',
+  INBOX_FILTER_CHANGE: 'Inbox.Filter.Change',
 
   // Inbox Export Actions
   INBOX_EXPORT_DOWNLOAD: 'Inbox.Export.Download',
