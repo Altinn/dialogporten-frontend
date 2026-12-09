@@ -39,6 +39,8 @@ resource redis 'Microsoft.Cache/Redis@2024-03-01' = {
   tags: tags
 }
 
+var redisAccessKeys = redis.listKeys()
+
 resource redisPrivateEndpoint 'Microsoft.Network/privateEndpoints@2024-01-01' = {
   name: '${namePrefix}-redis-pe'
   location: location
@@ -88,7 +90,7 @@ module redisConnectionString '../keyvault/upsertSecret.bicep' = {
     destKeyVaultName: environmentKeyVaultName
     secretName: 'redisConnectionString'
     // disable public access? Use vnet here maybe?
-    secretValue: 'rediss://:${redis.properties.accessKeys.primaryKey}@${redis.properties.hostName}:${redis.properties.sslPort}'
+    secretValue: 'rediss://:${redisAccessKeys.primaryKey}@${redis.properties.hostName}:${redis.properties.sslPort}'
     tags: tags
   }
 }
