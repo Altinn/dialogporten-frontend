@@ -1,9 +1,13 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { PartyFieldsFragment } from 'bff-types-generated';
+import type { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, type MockInstance, vi } from 'vitest';
 import { createCustomWrapper } from '../../../../tests/test-utils.tsx';
+import { Analytics } from '../../../analytics/analytics.ts';
+import { encodeSubAccountIds, type PartyGroup, PartyGroups } from '../../../pages/Inbox/queryParams.ts';
 import { useProfile } from '../../../pages/Profile/useProfile.tsx';
+import { PageRoutes } from '../../../pages/routes.ts';
 import { buildPartyGraph } from '../../../utils/partyGraph.ts';
 import { formatNorwegianId, useAccounts } from './useAccounts.tsx';
 
@@ -276,6 +280,108 @@ describe('useAccounts', () => {
     // When showDescription is false, accounts should not have descriptions
     const accountsWithDescription = result.current.accounts.filter((acc) => acc.description);
     expect(accountsWithDescription.length).toBe(0);
+  });
+});
+
+describe('useAccounts party switch telemetry', () => {
+  const partyGraph = buildPartyGraph(parties);
+  const firmaAs = 'urn:altinn:organization:identifier-no:1';
+  const abbaAs = 'urn:altinn:organization:identifier-no:4';
+  let trackEvent: MockInstance<typeof Analytics.trackEvent>;
+
+  const renderAccounts = (selectedParties: PartyFieldsFragment[], selectedGroup: PartyGroup | null = null) =>
+    renderHook(
+      () =>
+        useAccounts({
+          parties,
+          selectedParties,
+          selectedGroup,
+          isLoading: false,
+          partyGraph,
+          setSelectedPartyIds: vi.fn(),
+          options: { showGroups: true },
+        }),
+      { wrapper: createCustomWrapper() },
+    );
+
+  const switchEvent = (toType: string, usedSearch: boolean) => [
+    'Party.Switch',
+    {
+      'switch.source': 'inbox_toolbar',
+      'switch.toType': toType,
+      'switch.usedSearch': String(usedSearch),
+      'viewport.width': String(window.innerWidth),
+    },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (useTranslation as Mock).mockReturnValue({ t: (key: string) => key });
+    (useProfile as Mock).mockReturnValue({ favoritesGroup: { parties: [] } });
+    trackEvent = vi.spyOn(Analytics, 'trackEvent').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    trackEvent.mockRestore();
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('tracks a switch to another party', () => {
+    const { result } = renderAccounts([parties[0]]);
+
+    act(() => result.current.onSelectAccount(firmaAs, PageRoutes.inbox));
+
+    expect(trackEvent).toHaveBeenCalledWith(...switchEvent('organization', false));
+  });
+
+  it('does not track picking the selected party', () => {
+    const { result } = renderAccounts([parties[0]]);
+
+    act(() => result.current.onSelectAccount(parties[0].party, PageRoutes.inbox));
+
+    expect(trackEvent).not.toHaveBeenCalled();
+  });
+
+  it('tracks a switch to a group', () => {
+    const { result } = renderAccounts([parties[0]]);
+
+    act(() => result.current.onSelectAccount(PartyGroups.ALL_PERSONS, PageRoutes.inbox));
+
+    expect(trackEvent).toHaveBeenCalledWith(...switchEvent('all_persons', false));
+  });
+
+  it('only tracks picking the selected group again when that clears a sub-unit choice', () => {
+    window.history.replaceState({}, '', `/inbox?group=${PartyGroups.ALL_COMPANIES}`);
+    const { result } = renderAccounts(parties.slice(3), PartyGroups.ALL_COMPANIES);
+
+    act(() => result.current.onSelectAccount(PartyGroups.ALL_COMPANIES, PageRoutes.inbox));
+    expect(trackEvent).not.toHaveBeenCalled();
+
+    window.history.replaceState(
+      {},
+      '',
+      `/inbox?group=${PartyGroups.ALL_COMPANIES}&subAccounts=${encodeSubAccountIds([firmaAs])}`,
+    );
+    act(() => result.current.onSelectAccount(PartyGroups.ALL_COMPANIES, PageRoutes.inbox));
+    expect(trackEvent).toHaveBeenCalledWith(...switchEvent('all_organizations', false));
+  });
+
+  it('reports a search typed while the menu was open, and forgets it when the menu opens again', () => {
+    const { result } = renderAccounts([parties[0]]);
+    const typeSearch = (value: string) =>
+      act(() => result.current.accountSearch?.onChange?.({ target: { value } } as ChangeEvent<HTMLInputElement>));
+
+    act(() => result.current.onAccountMenuOpenChange(true));
+    typeSearch('firma');
+    typeSearch('');
+    act(() => result.current.onSelectAccount(firmaAs, PageRoutes.inbox));
+    expect(trackEvent).toHaveBeenLastCalledWith(...switchEvent('organization', true));
+
+    act(() => result.current.onAccountMenuOpenChange(false));
+    act(() => result.current.onAccountMenuOpenChange(true));
+    typeSearch('   ');
+    act(() => result.current.onSelectAccount(abbaAs, PageRoutes.inbox));
+    expect(trackEvent).toHaveBeenLastCalledWith(...switchEvent('organization', false));
   });
 });
 

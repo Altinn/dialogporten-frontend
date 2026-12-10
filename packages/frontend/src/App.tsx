@@ -20,11 +20,13 @@ import { SavedSearchesPage } from './pages/SavedSearches/SavedSearchesPage.tsx';
 import './app.css';
 import { useAnalyticsConsent } from './hooks/useAnalyticsConsent.ts';
 import { usePageTracking } from './hooks/usePageTracking.ts';
+import { useTelemetryUserContext } from './hooks/useTelemetryUserContext.ts';
 
 function App() {
   const isAnalyticsAllowed = useAnalyticsConsent();
   // Add page tracking
   usePageTracking(isAnalyticsAllowed);
+  useTelemetryUserContext();
 
   return (
     <div className="app">

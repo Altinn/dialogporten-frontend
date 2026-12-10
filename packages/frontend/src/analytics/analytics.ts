@@ -4,9 +4,16 @@ import { ApplicationInsights } from '@microsoft/applicationinsights-web';
 import { config } from '../config.ts';
 import { PageRoutes } from '../pages/routes.ts';
 import type { AnalyticsEventName } from './analyticsEvents.ts';
+import { takePageViewProperties } from './pageViewProperties.ts';
 import { getPageViewTitle } from './pageViewTitle.ts';
+import type { UserContext } from './userContext.ts';
 
 let applicationInsights: ApplicationInsights | null = null;
+let userContext: UserContext | null = null;
+
+export const setUserContext = (context: UserContext | null) => {
+  userContext = context;
+};
 
 // Defined by the telemetry mock plugin (vite/telemetryMock.ts) when served by the Vite dev server
 const telemetryMockEndpoint = import.meta.env.TELEMETRY_MOCK_ENDPOINT;
@@ -117,6 +124,7 @@ const stopPageTracking = (pageInfo: { pathname: string; search: string; hash: st
     'route.state': pageInfo.state ? JSON.stringify(pageInfo.state) : '',
     'viewport.width': String(window.innerWidth),
     'viewport.height': String(window.innerHeight),
+    ...takePageViewProperties(currentPath),
   };
 
   try {
@@ -193,6 +201,10 @@ const initApplicationInsights = () => {
       envelope.tags['ai.cloud.roleInstance'] = 'frontend';
       if (appVersion) {
         envelope.tags['ai.application.ver'] = appVersion;
+      }
+
+      if (userContext && (envelope.baseType === 'PageviewData' || envelope.baseType === 'EventData')) {
+        envelope.data = { ...envelope.data, ...userContext };
       }
 
       switch (envelope.baseType) {

@@ -58,6 +58,7 @@ import { FilterCategory, hasValidFilters, readFiltersFromURLQuery } from './filt
 import styles from './inbox.module.css';
 import { encodeSubAccountIds, FixedGlobalQueryParams, PartyGroups, VariableGlobalQueryParams } from './queryParams.ts';
 import { useBookmarkModal } from './useBookmarkModal.tsx';
+import { useDialogCountTelemetry } from './useDialogCountTelemetry.ts';
 import { useFilters } from './useFilters.ts';
 import useGroupedDialogs from './useGroupedDialogs.tsx';
 import { useMockError } from './useMockError.ts';
@@ -165,10 +166,12 @@ export const Inbox = ({ viewType }: InboxProps) => {
   const {
     subAccounts,
     onSelectSubAccount,
+    onSubAccountMenuOpenChange,
     getSubAccountLabel,
     subAccountsMenuTitle,
     partyIdsOverride,
     searchable: subAccountsSearchable,
+    subAccountSearch,
     subAccountGroups,
     accountNavigatorHidden,
   } = useSubAccounts({
@@ -216,6 +219,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
     partyLimitExceeded,
     applicablePartyCount,
     partyURIs,
+    firstPage,
   } = useDialogs({
     viewType,
     filterState,
@@ -265,6 +269,11 @@ export const Inbox = ({ viewType }: InboxProps) => {
   });
 
   const isLoading = isLoadingParties || isLoadingDialogs;
+
+  useDialogCountTelemetry({
+    isTracked: viewType === 'inbox' && !isLoading && !isErrorDialogs,
+    firstPage,
+  });
 
   const scrollToId: string | undefined = location?.state?.scrollToId;
 
@@ -407,9 +416,11 @@ export const Inbox = ({ viewType }: InboxProps) => {
                 items={subAccounts}
                 groups={subAccountGroups}
                 onSelectId={onSelectSubAccount}
+                onOpenChange={onSubAccountMenuOpenChange}
                 label={getSubAccountLabel()}
                 title={subAccountsMenuTitle}
                 searchable={subAccountsSearchable}
+                search={subAccountSearch}
                 virtualized={subAccounts.length > 20}
               />
             )}

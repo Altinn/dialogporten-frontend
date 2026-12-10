@@ -25,6 +25,7 @@ import { useParties } from './useParties.ts';
 export const MAX_DIALOG_PARTY_SIZE = 100;
 export const MAX_SERVICE_RESOURCE_SIZE = 20;
 export const MAX_SERVICE_OWNER_SIZE = 20;
+export const DIALOG_PAGE_SIZE = 100;
 
 export type InboxViewType = 'inbox' | 'drafts' | 'sent' | 'archive' | 'bin';
 
@@ -62,7 +63,6 @@ interface UseDialogsProps {
 
 interface UseDialogsOutput {
   dialogs: InboxItemInput[];
-  isSuccess: boolean;
   isLoading: boolean;
   isError: boolean;
   fetchNextPage: () => void;
@@ -72,6 +72,7 @@ interface UseDialogsOutput {
   partyLimitExceeded: boolean;
   applicablePartyCount: number;
   partyURIs: string[];
+  firstPage: { dialogCount: number; hasNextPage: boolean } | undefined;
 }
 
 export const useDialogs = ({
@@ -104,8 +105,6 @@ export const useDialogs = ({
     () => (isPartyIdsOverridden ? partyIdsOverride : getPartyIds(partiesToUse)),
     [isPartyIdsOverridden, partyIdsOverride, partiesToUse],
   );
-  const previousTokensRef = useRef<string>('');
-  const viewTypeKey = viewType ?? 'global';
   const queryPartyURIs = allOrganizationsSelected && !isPartyIdsOverridden && serviceResources?.length ? [] : partyIds;
   const serviceOwners = useMemo(
     () => (Array.isArray(filterState?.org) ? (filterState.org as string[]) : []),
@@ -134,9 +133,9 @@ export const useDialogs = ({
   const queryVariableKey = removeUndefinedValues(queryVariables);
   const previousPartyIdsRef = useRef<string[]>([]);
 
-  const { data, isSuccess, isLoading, isFetching, isError, fetchNextPage, isFetchingNextPage, isPlaceholderData } =
+  const { data, isLoading, isFetching, isError, fetchNextPage, isFetchingNextPage, isPlaceholderData } =
     useAuthenticatedInfiniteQuery<GetAllDialogsForPartiesQuery>({
-      queryKey: [QUERY_KEYS.DIALOGS, partyIds, viewTypeKey, queryVariableKey, search, serviceResources],
+      queryKey: [QUERY_KEYS.DIALOGS, partyIds, viewType, queryVariableKey, search, serviceResources],
       staleTime: 1000 * 60 * 10,
       gcTime: 0,
       retry: 3,
@@ -146,7 +145,7 @@ export const useDialogs = ({
         return graphQLSDK.getAllDialogsForParties({
           ...queryVariables,
           continuationToken,
-          limit: 100,
+          limit: DIALOG_PAGE_SIZE,
           search: searchString,
           searchLanguageCode: i18n.language,
         });
@@ -156,14 +155,9 @@ export const useDialogs = ({
         const hasNextPage = lastPage?.searchDialogs?.hasNextPage;
         const continuationToken = lastPage?.searchDialogs?.continuationToken;
         if (hasNextPage && typeof continuationToken === 'string') {
-          previousTokensRef.current = continuationToken;
           return continuationToken;
         }
       },
-      getPreviousPageParam(): unknown | undefined | null {
-        return previousTokensRef;
-      },
-      initialData: undefined,
       initialPageParam: undefined,
       placeholderData: keepPreviousData,
     });
@@ -219,10 +213,19 @@ export const useDialogs = ({
   );
   /*  isFetching && isPlaceholderData is used to determine if we are fetching the initial data for the query key */
   const isActuallyLoading = isLoading || (isFetching && isPlaceholderData);
+  const firstSearchPage = isQueryEnabled && !isPlaceholderData ? data?.pages[0]?.searchDialogs : undefined;
+  const firstPageDialogCount = firstSearchPage?.items?.length;
+  const firstPageHasNextPage = firstSearchPage?.hasNextPage ?? false;
+  const firstPage = useMemo(
+    () =>
+      firstPageDialogCount === undefined
+        ? undefined
+        : { dialogCount: firstPageDialogCount, hasNextPage: firstPageHasNextPage },
+    [firstPageDialogCount, firstPageHasNextPage],
+  );
 
   return {
     isLoading: isActuallyLoading,
-    isSuccess,
     isError,
     fetchNextPage,
     dialogs,
@@ -232,5 +235,6 @@ export const useDialogs = ({
     partyLimitExceeded,
     applicablePartyCount: partyIds.length,
     partyURIs: queryPartyURIs,
+    firstPage,
   };
 };
