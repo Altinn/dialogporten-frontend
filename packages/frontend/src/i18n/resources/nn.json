@@ -222,7 +222,7 @@
   "footer.nav.privacy_policy": "Personvern",
   "footer.nav.service_announcements": "Driftsmeldingar",
   "global_menu.all_forms_services": "Alle skjema og tenester",
-  "global_menu.altinn_search": "Søk i Altinn",
+  "global_menu.altinn_search": "Søk på altinn.no",
   "global_menu.need_help": "Treng du hjelp?",
   "global_menu.start_business": "Starte og drive bedrift",
   "inbox.filter.multiple.sender": "{count, plural, =0 {Vel tenesteeigar} one {# tenesteeigar} other {# tenesteeigarar}}",
