@@ -6,6 +6,7 @@ import { Link, type LinkProps, useLocation, useSearchParams } from 'react-router
 import { mapDialogToInboxItem } from '../../api/hooks/useDialogById.tsx';
 import { useParties } from '../../api/hooks/useParties.ts';
 import { useSelectedProfile } from '../../api/hooks/usePartiesSelectors.ts';
+import type { ActivityLogOpenSource } from '../../components/ActivityLog/useActivityLogTelemetry.ts';
 import { DialogDetails } from '../../components/DialogDetails/DialogDetails.tsx';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 import { usePageTitle } from '../../hooks/usePageTitle.ts';
@@ -81,7 +82,7 @@ const usePreviewDialog = ({ dialog, org, serviceResourceType }: PreviewEnvelope)
 const PreviewContent = ({ preview }: { preview: PreviewEnvelope }) => {
   const queryClient = useQueryClient();
   const { dialog, isLoading } = usePreviewDialog(preview);
-  const [isActivityLogOpen, setIsActivityLogOpen] = useState(false);
+  const [activityLogOpenSource, setActivityLogOpenSource] = useState<ActivityLogOpenSource | null>(null);
   const [isSeenByLogOpen, setIsSeenByLogOpen] = useState(false);
   const title = dialog?.title ? `Forhåndsvisning: ${dialog.title}` : 'Forhåndsvisning';
 
@@ -106,7 +107,7 @@ const PreviewContent = ({ preview }: { preview: PreviewEnvelope }) => {
         dialog={dialog}
         isLoading={isLoading}
         onMessageEvent={noop}
-        activityModalProps={{ isOpen: isActivityLogOpen, setIsOpen: setIsActivityLogOpen }}
+        activityModalProps={{ openSource: activityLogOpenSource, setOpenSource: setActivityLogOpenSource }}
         seenByLogModalProps={{ isOpen: isSeenByLogOpen, setIsOpen: setIsSeenByLogOpen }}
         onAccessInfoClick={noop}
       />

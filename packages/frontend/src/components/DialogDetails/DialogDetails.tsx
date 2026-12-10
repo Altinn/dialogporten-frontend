@@ -39,6 +39,7 @@ import { getDueAtProps } from '../../pages/Inbox/dueAt.ts';
 import { getDialogStatus } from '../../pages/Inbox/status.ts';
 import type { TimelineSegmentWithTransmissions, TransmissionItemWithMeta } from '../../utils/transmissions.ts';
 import { ActivityLogModal } from '../ActivityLog/ActivityLogModal.tsx';
+import type { ActivityLogOpenSource } from '../ActivityLog/useActivityLogTelemetry.ts';
 import { AdditionalInfoContent } from '../AdditionalInfoContent/AdditionalInfoContent.tsx';
 import { MainContentReference } from '../MainContentReference/MainContentReference.tsx';
 import { SeenByModal } from '../SeenByModal/SeenByModal.tsx';
@@ -49,8 +50,8 @@ import { TransmissionNavigationalActions } from './TransmissionNavigationalActio
 interface DialogDetailsProps {
   dialog: DialogByIdDetails | undefined | null;
   activityModalProps: {
-    isOpen: boolean;
-    setIsOpen: (isOpen: boolean) => void;
+    openSource: ActivityLogOpenSource | null;
+    setOpenSource: (openSource: ActivityLogOpenSource | null) => void;
   };
   seenByLogModalProps: {
     isOpen: boolean;
@@ -506,7 +507,7 @@ export const DialogDetails = ({
         seenByLog={dialog.seenByLog && { ...dialog.seenByLog, onClick: () => seenByLogModalProps.setIsOpen(true) }}
         activityLog={{
           label: t('dialog.activity_log.title'),
-          onClick: () => activityModalProps.setIsOpen(true),
+          onClick: () => activityModalProps.setOpenSource('dialog_body'),
         }}
         accessInfo={{
           label: t('dialog.access_info.menu_item'),
@@ -575,8 +576,8 @@ export const DialogDetails = ({
       <ActivityLogModal
         title={dialog.title}
         items={activityHistoryItems}
-        isOpen={activityModalProps.isOpen}
-        setIsOpen={activityModalProps.setIsOpen}
+        openSource={activityModalProps.openSource}
+        onClose={() => activityModalProps.setOpenSource(null)}
       />
       <SeenByModal
         title={dialog.title}

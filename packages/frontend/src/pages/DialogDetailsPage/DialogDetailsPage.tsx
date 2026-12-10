@@ -15,6 +15,7 @@ import { ANALYTICS_EVENTS } from '../../analytics/analyticsEvents.ts';
 import { useDialogById } from '../../api/hooks/useDialogById.tsx';
 import { useDialogByIdSubscription } from '../../api/hooks/useDialogByIdSubscription.ts';
 import { useParties } from '../../api/hooks/useParties.ts';
+import type { ActivityLogOpenSource } from '../../components/ActivityLog/useActivityLogTelemetry.ts';
 import { DialogAccessInfoModal } from '../../components/DialogAccessInfoModal/DialogAccessInfoModal.tsx';
 import { DialogDetails } from '../../components/DialogDetails/DialogDetails.tsx';
 import { ForwardDialogModal } from '../../components/ForwardDialogModal/ForwardDialogModal.tsx';
@@ -26,7 +27,7 @@ import { useDialogActions } from './useDialogActions.tsx';
 
 export const DialogDetailsPage = () => {
   const { id: dialogId } = useParams();
-  const [isActivityLogOpen, setIsActivityLogOpen] = useState<boolean>(false);
+  const [activityLogOpenSource, setActivityLogOpenSource] = useState<ActivityLogOpenSource | null>(null);
   const [isAccessInfoOpen, setIsAccessInfoOpen] = useState<boolean>(false);
   const [isSeenByLogOpen, setIsSeenByLogOpen] = useState<boolean>(false);
   const [isForwardOpen, setIsForwardOpen] = useState<boolean>(false);
@@ -106,7 +107,7 @@ export const DialogDetailsPage = () => {
         title: t('dialog.activity_log.title'),
         as: 'button',
         icon: ClockDashedIcon,
-        onClick: () => setIsActivityLogOpen(true),
+        onClick: () => setActivityLogOpenSource('page_menu'),
       },
       {
         id: 'access-info',
@@ -164,8 +165,8 @@ export const DialogDetailsPage = () => {
         onMessageEvent={onMessageEvent}
         isAuthLevelTooLow={isAuthLevelTooLow}
         activityModalProps={{
-          isOpen: isActivityLogOpen,
-          setIsOpen: setIsActivityLogOpen,
+          openSource: activityLogOpenSource,
+          setOpenSource: setActivityLogOpenSource,
         }}
         seenByLogModalProps={{
           isOpen: isSeenByLogOpen,
