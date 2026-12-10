@@ -183,8 +183,13 @@ export const getActivityHistory = ({
     if (title) transmissionTitles[transmission.id] = title;
   }
 
+  const excludedTransmissionIds = new Set((excludedTransmissions ?? []).map(({ id }) => id));
+  const visibleActivities = activities.filter(
+    ({ transmissionId }) => !transmissionId || !excludedTransmissionIds.has(transmissionId),
+  );
+
   const dialogHistoryActivities: ActivityLogEntry[] = getDialogHistoryForActivities(
-    activities,
+    visibleActivities,
     format,
     transmissionTitles,
     stopReversingPersonNameOrder,
