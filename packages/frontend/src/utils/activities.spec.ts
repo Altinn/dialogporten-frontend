@@ -101,4 +101,23 @@ describe('getActivityHistory', () => {
     expect(history[0].date).toBe('2026-08-02T10:00:00Z');
     expect(history[0].items).toEqual([expect.objectContaining({ id: 'hidden', hiddenLabel: expect.any(String) })]);
   });
+
+  it('leaves out activities that point at an excluded transmission', () => {
+    const history = getActivityHistory({
+      activities: [
+        makeActivity({ id: 'created', type: ActivityType.DialogCreated }),
+        makeActivity({ id: 'opened-visible', type: ActivityType.TransmissionOpened, transmissionId: 'visible' }),
+        makeActivity({ id: 'opened-hidden', type: ActivityType.TransmissionOpened, transmissionId: 'hidden' }),
+        makeActivity({ id: 'info-hidden', type: ActivityType.Information, transmissionId: 'hidden' }),
+      ],
+      transmissions: [makeTransmission({ id: 'visible' })],
+      excludedTransmissions: [{ id: 'hidden', createdAt: '2026-08-02T10:00:00Z' }],
+      format: (date) => String(date),
+      stopReversingPersonNameOrder: true,
+      locale: {} as Locale,
+    });
+
+    const activityIds = history.filter(({ type }) => type === 'activity').map(({ id }) => id);
+    expect(activityIds.sort()).toEqual(['activity-created', 'activity-opened-visible']);
+  });
 });
