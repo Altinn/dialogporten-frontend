@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "CI/CD Production Dry Run",
-  "message": "v1.192.5",
+  "message": "v1.193.0",
   "color": "#2ea44f",
   "labelColor": "#24292e",
   "namedLogo": "github"
