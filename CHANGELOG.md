@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.195.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.194.0...v1.195.0) (2026-12-10)
+
+
+### Features
+
+* **layout:** warn that Altinn roles are being phased out in the header banner ([#4931](https://github.com/Altinn/dialogporten-frontend/issues/4931)) ([486cf81](https://github.com/Altinn/dialogporten-frontend/commit/486cf8141365a4721a4f1b7cdb5f4c8085bc0353))
+
 ## [1.194.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.193.0...v1.194.0) (2026-12-10)
 
 
