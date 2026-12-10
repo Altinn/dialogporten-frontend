@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.193.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.5...v1.193.0) (2026-12-09)
+
+
+### Features
+
+* **analytics:** track party counts, inbox dialog count and party switches ([#4926](https://github.com/Altinn/dialogporten-frontend/issues/4926)) ([3855ace](https://github.com/Altinn/dialogporten-frontend/commit/3855ace466cdf2f65626a94af93e3daeca2a41bb))
+
+
+### Bug Fixes
+
+* **infra:** read Redis access key with listKeys() ([#4932](https://github.com/Altinn/dialogporten-frontend/issues/4932)) ([a13c326](https://github.com/Altinn/dialogporten-frontend/commit/a13c3264e12684608a22120c3a0993f3382532d3))
+
 ## [1.192.5](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.4...v1.192.5) (2026-12-07)
 
 
