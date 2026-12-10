@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.194.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.193.0...v1.194.0) (2026-12-10)
+
+
+### Features
+
+* **frontend:** align main menu with new GlobalMenu design ([#4923](https://github.com/Altinn/dialogporten-frontend/issues/4923)) ([d3c0eb5](https://github.com/Altinn/dialogporten-frontend/commit/d3c0eb52989acfa1bbc0dcb435f5dbd09d9d9e4a))
+
+
+### Bug Fixes
+
+* **activity-log:** hide activities for excluded transmissions ([#4935](https://github.com/Altinn/dialogporten-frontend/issues/4935)) ([79507a8](https://github.com/Altinn/dialogporten-frontend/commit/79507a89f2ffa04da931eb2930629f8d6c492b36))
+
 ## [1.193.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.5...v1.193.0) (2026-12-09)
 
 
