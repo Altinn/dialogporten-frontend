@@ -23,14 +23,12 @@ query profile {
         partyUuid
         partyTypeName
         orgNumber
-        ssn
         unitType
         name
         isDeleted
         onlyHierarchyElementWithNoAccess
 
         person {
-          ssn
           name
           firstName
           middleName

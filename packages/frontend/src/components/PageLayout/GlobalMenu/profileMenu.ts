@@ -40,7 +40,7 @@ export function buildProfileMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
     },
     'profile-shortcut': {
       divider: false,
-      title: t('parties.current_end_user', { name: currentEndUserName ?? 'n/a' }),
+      title: currentEndUserName ? t('parties.current_end_user', { name: currentEndUserName }) : t('word.logged_in'),
     },
   };
 

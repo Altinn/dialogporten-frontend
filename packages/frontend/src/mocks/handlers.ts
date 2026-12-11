@@ -23,7 +23,7 @@ export type InMemoryStore = {
   savedSearches?: SavedSearchesFieldsFragment[];
   profile?: Profile;
   dialogs?: MockDialog[] | null;
-  parties?: PartyFieldsFragment[];
+  parties?: PartyFieldsFragment[] | null;
   organizations?: OrganizationFieldsFragment[];
   features?: Record<string, boolean>;
   services?: ServiceResource[];
@@ -437,6 +437,10 @@ const getMainContentHtmlMock = http.get('https://dialogporten-serviceprovider.ne
 });
 
 const getAllPartiesMock = graphql.query('parties', () => {
+  if (inMemoryStore.parties === null) {
+    return HttpResponse.json({ errors: [{ message: 'Parties unavailable' }] });
+  }
+
   return HttpResponse.json({
     data: {
       parties: inMemoryStore.parties,
