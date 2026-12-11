@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.195.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.194.0...v1.195.0) (2026-12-10)
+
+
+### Features
+
+* **layout:** warn that Altinn roles are being phased out in the header banner ([#4931](https://github.com/Altinn/dialogporten-frontend/issues/4931)) ([486cf81](https://github.com/Altinn/dialogporten-frontend/commit/486cf8141365a4721a4f1b7cdb5f4c8085bc0353))
+
+## [1.194.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.193.0...v1.194.0) (2026-12-10)
+
+
+### Features
+
+* **frontend:** align main menu with new GlobalMenu design ([#4923](https://github.com/Altinn/dialogporten-frontend/issues/4923)) ([d3c0eb5](https://github.com/Altinn/dialogporten-frontend/commit/d3c0eb52989acfa1bbc0dcb435f5dbd09d9d9e4a))
+
+
+### Bug Fixes
+
+* **activity-log:** hide activities for excluded transmissions ([#4935](https://github.com/Altinn/dialogporten-frontend/issues/4935)) ([79507a8](https://github.com/Altinn/dialogporten-frontend/commit/79507a89f2ffa04da931eb2930629f8d6c492b36))
+
+## [1.193.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.5...v1.193.0) (2026-12-09)
+
+
+### Features
+
+* **analytics:** track party counts, inbox dialog count and party switches ([#4926](https://github.com/Altinn/dialogporten-frontend/issues/4926)) ([3855ace](https://github.com/Altinn/dialogporten-frontend/commit/3855ace466cdf2f65626a94af93e3daeca2a41bb))
+
+
+### Bug Fixes
+
+* **infra:** read Redis access key with listKeys() ([#4932](https://github.com/Altinn/dialogporten-frontend/issues/4932)) ([a13c326](https://github.com/Altinn/dialogporten-frontend/commit/a13c3264e12684608a22120c3a0993f3382532d3))
+
 ## [1.192.5](https://github.com/Altinn/dialogporten-frontend/compare/v1.192.4...v1.192.5) (2026-12-07)
 
 

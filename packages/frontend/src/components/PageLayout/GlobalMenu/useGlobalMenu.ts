@@ -5,6 +5,7 @@ import { useCurrentEndUser, useHasOnlySelfParty } from '../../../api/hooks/usePa
 import { PageRoutes } from '../../../pages/routes.ts';
 import { buildInboxMenu } from './inboxMenu.ts';
 import { buildProfileMenu } from './profileMenu.ts';
+import type { MenuBuilderArgs } from './shared.tsx';
 
 export interface UseGlobalMenuProps {
   sidebarMenu: MenuProps;
@@ -20,23 +21,14 @@ export const useGlobalMenu = (): UseGlobalMenuProps => {
   const currentEndUser = useCurrentEndUser();
   const hasOnlySelfParty = useHasOnlySelfParty();
 
-  const inboxMenus = buildInboxMenu({
+  const args: MenuBuilderArgs = {
     t,
     currentEndUserName: currentEndUser?.name,
     pathname,
     currentSearchQuery,
     fromView,
     hasOnlySelfParty,
-  });
+  };
 
-  const profileMenus = buildProfileMenu({
-    t,
-    currentEndUserName: currentEndUser?.name,
-    pathname,
-    currentSearchQuery,
-    fromView,
-    hasOnlySelfParty,
-  });
-
-  return isProfile ? profileMenus : inboxMenus;
+  return isProfile ? buildProfileMenu(args) : buildInboxMenu(args);
 };

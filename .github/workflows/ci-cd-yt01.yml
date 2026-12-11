@@ -118,7 +118,7 @@ jobs:
       environment: yt01
       image_tag: ${{ github.event.client_payload.version }}
     secrets:
-      MANIFESTS_PAT: ${{ secrets.MANIFESTS_PAT }}
+      MANIFESTS_APP_PRIVATE_KEY: ${{ secrets.MANIFESTS_APP_PRIVATE_KEY }}
 
   send-slack-message-on-failure:
     name: Send Slack message on failure

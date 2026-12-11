@@ -259,6 +259,7 @@ export const dialogs: MockDialog[] = [
         createdAt: '2026-09-30T08:00:00.000Z',
       },
       transmissionOpened('019b0e1a-2c3d-7e4f-8a5b-000000000012', '2026-10-05T09:00:00.000Z'),
+      transmissionOpened('019b0e1a-2c3d-7e4f-8a5b-000000000013', '2026-10-08T09:00:00.000Z'),
       transmissionOpened('019b0e1a-2c3d-7e4f-8a5b-000000000011', '2026-10-10T09:00:00.000Z'),
     ],
     transmissions: [
