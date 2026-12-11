@@ -12,7 +12,7 @@ import {
   ToolbarSearch,
   Typography,
 } from '@altinn/altinn-components';
-import { type ChangeEvent, type ReactNode, useMemo, useState } from 'react';
+import { type ChangeEvent, type ReactNode, type SyntheticEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFeatureFlag } from '../../featureFlags';
 import { type ActivityLogEntryType, activityLogEntryTypes } from '../../utils/activities.tsx';
@@ -108,8 +108,22 @@ export const ActivityLogModal = ({ title, items, openSource, onClose }: Activity
     onClose();
   };
 
+  const onDialogClose = (event?: SyntheticEvent<HTMLDialogElement>) => {
+    if (event && event.target !== event.currentTarget) {
+      return;
+    }
+    closeModal();
+  };
+
   return (
-    <Modal aria-label={title} padding={0} spacing={0} open={openSource !== null} onClose={closeModal} variant="content">
+    <Modal
+      aria-label={title}
+      padding={0}
+      spacing={0}
+      open={openSource !== null}
+      onClose={onDialogClose}
+      variant="content"
+    >
       <ModalHeader title={title} onClose={closeModal} closeTitle={t('word.close')} sticky={false} />
       <ModalBody>
         {filterAvailable && (
@@ -131,6 +145,7 @@ export const ActivityLogModal = ({ title, items, openSource, onClose }: Activity
                 groups={filterGroups}
                 label={filterLabel}
                 title={t('dialog.activity_log.filter.title')}
+                submitLabel={t('filter.show_all_results')}
                 open={filterOpen}
                 onToggle={() => setFilterOpen((open) => !open)}
                 onClose={() => setFilterOpen(false)}
