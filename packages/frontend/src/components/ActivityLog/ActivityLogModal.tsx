@@ -12,15 +12,14 @@ import {
   ToolbarSearch,
   Typography,
 } from '@altinn/altinn-components';
-import { type ChangeEvent, type ReactNode, useMemo, useState } from 'react';
+import { type ChangeEvent, type ReactNode, type SyntheticEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFeatureFlag } from '../../featureFlags';
-import type { ActivityLogEntryType } from '../../utils/activities.tsx';
+import { type ActivityLogEntryType, activityLogEntryTypes } from '../../utils/activities.tsx';
+import { type ActivityLogOpenSource, useActivityLogTelemetry } from './useActivityLogTelemetry.ts';
 
 const filterName = 'kind';
 const allKinds = 'ALL_KINDS';
-
-const kindOrder: ActivityLogEntryType[] = ['activity', 'transmission', 'notification', 'label'];
 
 const kindLabelKeys: Record<ActivityLogEntryType, string> = {
   activity: 'dialog.activity_log.filter.activity',
@@ -37,22 +36,25 @@ const EmptyState = ({ children }: { children: ReactNode }) => (
 
 export interface ActivityLogModalProps {
   title: string;
-  isOpen: boolean;
-  setIsOpen: (isOpen: boolean) => void;
+  openSource: ActivityLogOpenSource | null;
+  onClose: () => void;
   items: ActivityLogSegmentProps[];
   id?: string;
 }
 
-export const ActivityLogModal = ({ title, items, isOpen, setIsOpen }: ActivityLogModalProps) => {
+export const ActivityLogModal = ({ title, items, openSource, onClose }: ActivityLogModalProps) => {
   const { t } = useTranslation();
   const enableFilter = useFeatureFlag<boolean>('dialogDetails.enableActivityLogFilter');
   const [selectedKinds, setSelectedKinds] = useState<string[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const filterAvailable = !!enableFilter && items.length > 0;
+
+  useActivityLogTelemetry({ openSource, items, filterAvailable, query, selectedKinds });
 
   const availableKinds = useMemo(() => {
     const present = new Set(activityLogKinds(items));
-    return kindOrder.filter((kind) => present.has(kind));
+    return activityLogEntryTypes.filter((kind) => present.has(kind));
   }, [items]);
 
   const filterLabel =
@@ -100,17 +102,31 @@ export const ActivityLogModal = ({ title, items, isOpen, setIsOpen }: ActivityLo
     setQuery('');
   };
 
-  const onClose = () => {
+  const closeModal = () => {
     onReset();
     setFilterOpen(false);
-    setIsOpen(false);
+    onClose();
+  };
+
+  const onDialogClose = (event?: SyntheticEvent<HTMLDialogElement>) => {
+    if (event && event.target !== event.currentTarget) {
+      return;
+    }
+    closeModal();
   };
 
   return (
-    <Modal aria-label={title} padding={0} spacing={0} open={isOpen} onClose={onClose} variant="content">
-      <ModalHeader title={title} onClose={onClose} closeTitle={t('word.close')} sticky={false} />
+    <Modal
+      aria-label={title}
+      padding={0}
+      spacing={0}
+      open={openSource !== null}
+      onClose={onDialogClose}
+      variant="content"
+    >
+      <ModalHeader title={title} onClose={closeModal} closeTitle={t('word.close')} sticky={false} />
       <ModalBody>
-        {enableFilter && items.length > 0 && (
+        {filterAvailable && (
           <Toolbar>
             <ToolbarSearch
               name="activity-log-search"
@@ -129,6 +145,7 @@ export const ActivityLogModal = ({ title, items, isOpen, setIsOpen }: ActivityLo
                 groups={filterGroups}
                 label={filterLabel}
                 title={t('dialog.activity_log.filter.title')}
+                submitLabel={t('filter.show_all_results')}
                 open={filterOpen}
                 onToggle={() => setFilterOpen((open) => !open)}
                 onClose={() => setFilterOpen(false)}

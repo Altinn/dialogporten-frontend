@@ -80,6 +80,66 @@ test.describe('Telemetry', () => {
       .toEqual([expect.objectContaining({ ...userContext, 'inbox.dialogCountBucket': '1' })]);
   });
 
+  test('sends activity log visits, also when the user leaves with the log open, without search text or dialog id', async ({
+    page,
+  }) => {
+    await page.goto(appUrlWithPlaywrightId('telemetry'));
+    await getCookieBanner(page).getByRole('button', { name: 'Ja' }).click();
+    await page.getByRole('link', { name: 'Skatten din for 2022' }).click();
+    await page.waitForURL((url) => url.pathname.startsWith('/inbox/'));
+    const dialogId = new URL(page.url()).pathname.split('/').filter(Boolean).pop() ?? '';
+    const activityLog = page.getByRole('dialog');
+
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
+    await activityLog.getByRole('searchbox').fill('finnesikke');
+    await expect(activityLog.getByText('Ingen treff')).toBeVisible();
+    await activityLog.getByRole('button', { name: 'Lukk' }).click();
+    await expect(activityLog).toBeHidden();
+
+    await page.locator('#dialog-context-menu-root').getByRole('button', { name: 'Åpne meny' }).click();
+    await page.getByRole('menuitem', { name: 'Aktivitetslogg' }).click();
+    await expect(activityLog).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('link', { name: 'Skatten din for 2022' })).toBeVisible();
+
+    const getEvents = async (name: string) =>
+      (await getTelemetry(page, { baseType: 'EventData', name })).map((item) => item.data?.baseData?.properties ?? {});
+
+    await expect
+      .poll(() => getEvents('Dialog.ActivityLog.Open'))
+      .toEqual([
+        expect.objectContaining({ 'open.source': 'dialog_body', 'filter.available': 'true' }),
+        expect.objectContaining({ 'open.source': 'page_menu', 'filter.available': 'true' }),
+      ]);
+    await expect
+      .poll(() => getEvents('Dialog.ActivityLog.Close'))
+      .toEqual([
+        expect.objectContaining({
+          'open.source': 'dialog_body',
+          'search.used': 'true',
+          'search.noResults': 'true',
+          'filter.used': 'false',
+          'filter.kinds': '',
+        }),
+        expect.objectContaining({ 'open.source': 'page_menu', 'search.used': 'false', 'search.noResults': 'false' }),
+      ]);
+
+    const [open] = await getEvents('Dialog.ActivityLog.Open');
+    expect(Number(open['items.totalCount'])).toBeGreaterThan(0);
+    expect(Number(open['items.notificationCount'])).toBeGreaterThan(0);
+    for (const close of await getEvents('Dialog.ActivityLog.Close')) {
+      expect(Number(close['duration.ms'])).toBeGreaterThan(0);
+    }
+
+    const activityLogEvents = JSON.stringify([
+      ...(await getEvents('Dialog.ActivityLog.Open')),
+      ...(await getEvents('Dialog.ActivityLog.Close')),
+    ]);
+    expect(dialogId).not.toBe('');
+    expect(activityLogEvents).not.toContain(dialogId);
+    expect(activityLogEvents).not.toContain('finnesikke');
+  });
+
   test('tracks an uncaught error once, also without an error object, and drops injected-script errors', async ({
     page,
   }) => {

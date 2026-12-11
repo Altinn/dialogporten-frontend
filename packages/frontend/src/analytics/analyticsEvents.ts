@@ -21,6 +21,10 @@ export const ANALYTICS_EVENTS = {
   DIALOG_TRANSMISSIONS_COLLAPSE: 'Dialog.Transmissions.Collapse',
   DIALOG_TRANSMISSION_NAVIGATIONAL_ACTION_CLICK: 'Dialog.Transmission.NavigationalAction.Click',
 
+  // Dialog Activity Log
+  DIALOG_ACTIVITY_LOG_OPEN: 'Dialog.ActivityLog.Open',
+  DIALOG_ACTIVITY_LOG_CLOSE: 'Dialog.ActivityLog.Close',
+
   // User Actions
   USER_LOGOUT: 'User.Logout',
   USER_LANGUAGE_CHANGE_SUCCESS: 'User.Language.ChangeSuccess',

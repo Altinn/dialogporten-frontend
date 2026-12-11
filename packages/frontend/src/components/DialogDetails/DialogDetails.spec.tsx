@@ -105,7 +105,7 @@ const renderDialog = (guiActions: DialogByIdDetails['guiActions']) =>
           contentReferenceForTransmissions: {},
         } as unknown as DialogByIdDetails
       }
-      activityModalProps={{ isOpen: false, setIsOpen: vi.fn() }}
+      activityModalProps={{ openSource: null, setOpenSource: vi.fn() }}
       seenByLogModalProps={{ isOpen: false, setIsOpen: vi.fn() }}
       onAccessInfoClick={vi.fn()}
       dialogToken="dialog-token"

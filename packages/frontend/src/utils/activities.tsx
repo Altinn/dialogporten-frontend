@@ -130,6 +130,8 @@ export type ActivityLogEntry =
 
 export type ActivityLogEntryType = ActivityLogEntry['type'];
 
+export const activityLogEntryTypes: ActivityLogEntryType[] = ['activity', 'transmission', 'notification', 'label'];
+
 /**
  * Generates a combined and sorted history of activities and transmissions for a dialog.
  *
