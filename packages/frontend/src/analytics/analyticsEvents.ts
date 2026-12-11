@@ -46,6 +46,11 @@ export const ANALYTICS_EVENTS = {
   SAVED_SEARCH_DELETE_SUCCESS: 'SavedSearch.Delete.Success',
   SAVED_SEARCH_TITLE_UPDATE_SUCCESS: 'SavedSearch.Title.Update.Success',
 
+  // Inbox Search
+  INBOX_SEARCH_SUBMIT: 'Inbox.Search.Submit',
+  INBOX_FILTER_CHANGE: 'Inbox.Filter.Change',
+  INBOX_SERVICE_FILTER_CLOSE: 'Inbox.ServiceFilter.Close',
+
   // Inbox Export Actions
   INBOX_EXPORT_DOWNLOAD: 'Inbox.Export.Download',
 

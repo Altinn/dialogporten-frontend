@@ -20,6 +20,7 @@ import { XMarkIcon } from '@navikt/aksel-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useSearchParams } from 'react-router';
+import { type FilterChangeSource, trackFilterChange } from '../../analytics/filterChange.ts';
 import { MAX_COUNT_BULK_DIALOGS, useBulkActions } from '../../api/hooks/useBulkActions.ts';
 import {
   type InboxViewType,
@@ -115,7 +116,10 @@ export const Inbox = ({ viewType }: InboxProps) => {
   const isExportSearchResultsEnabled = useFeatureFlag<boolean>('inbox.enableExportSearchResults');
   const alertBannerContent = useAlertBanner();
 
-  const onFiltersChange = useCallback(
+  const { enteredSearchValue } = useSearchString();
+  const validSearchString = enteredSearchValue.length > 2 ? enteredSearchValue : undefined;
+
+  const applyFilters = useCallback(
     (filters: FilterState, clearSearch = false) => {
       setFilterState(filters);
 
@@ -135,8 +139,14 @@ export const Inbox = ({ viewType }: InboxProps) => {
     [setSearchParams],
   );
 
-  const { enteredSearchValue } = useSearchString();
-  const validSearchString = enteredSearchValue.length > 2 ? enteredSearchValue : undefined;
+  const onFiltersChange = useCallback(
+    (filters: FilterState, source: FilterChangeSource = 'toolbar') => {
+      applyFilters(filters);
+      trackFilterChange({ previous: filterState, next: filters, source, hasSearchText: !!validSearchString });
+    },
+    [applyFilters, filterState, validSearchString],
+  );
+
   const selectedServices = (filterState.service ?? []) as string[];
   const selectedServicesCount = selectedServices.length;
   const serviceLimitReached = selectedServicesCount > MAX_SERVICE_RESOURCE_SIZE;
@@ -205,7 +215,8 @@ export const Inbox = ({ viewType }: InboxProps) => {
 
   const savedSearchDisabled = isSavedSearchDisabled(savedSearchFilterState, partyIdsOverride, enteredSearchValue);
   const onResetAllFilter = () => {
-    onFiltersChange({}, true);
+    applyFilters({}, true);
+    trackFilterChange({ previous: filterState, next: {}, source: 'toolbar', isReset: true, hasSearchText: false });
   };
 
   const {
