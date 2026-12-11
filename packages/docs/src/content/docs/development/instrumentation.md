@@ -123,47 +123,6 @@ Application Insights only runs when `global.enableCookieBanner` is on and the us
 
 What the frontend sends for usage statistics is described in [Instrumentation: usage statistics](../instrumentation-statistics/).
 
-### Activity Log Usage
-
-The activity log opens in a modal that does not change the URL, so it has no page view of its own, and time spent in it counts towards the `Dialog Details` page view. Two events describe each visit instead. `useActivityLogTelemetry` (`components/ActivityLog/`) sends them. Neither carries the search text, `dialog.id` or any other identifier.
-
-`Dialog.ActivityLog.Open` is sent when the log opens:
-
-| Property | Value |
-| --- | --- |
-| `open.source` | `page_menu` (the menu on the dialog page) or `dialog_body` (the link in the dialog body) |
-| `filter.available` | `true` if search and filters are shown: `dialogDetails.enableActivityLogFilter` is on and the log is not empty |
-| `items.totalCount` | Number of entries in the log |
-| `items.activityCount`, `items.transmissionCount`, `items.notificationCount`, `items.labelCount` | Number of entries of each kind |
-
-`Dialog.ActivityLog.Close` summarises the visit. It repeats `open.source` and `filter.available`, so it can be analysed on its own:
-
-| Property | Value |
-| --- | --- |
-| `duration.ms` | Milliseconds from opening to closing |
-| `search.used` | `true` if the search field had text at some point |
-| `search.noResults` | `true` if the log showed "no results" at some point. This includes a search the user was still typing |
-| `filter.used` | `true` if the user narrowed the kind filter |
-| `filter.kinds` | Every kind that was selected at some point, in log order, for example `transmission,notification`. Empty if the filter was not used |
-
-The close event is sent when the modal closes, when the dialog page unmounts with the log open (the back button, a link), and on `pagehide` (closing the tab, reloading, leaving the app), followed by a flush. If the page comes back from the back/forward cache with the log still open, the rest of that visit is not counted.
-
-The search and filter properties only mean something where `filter.available` is `true`. Filter on it until the feature flag is on for everyone.
-
-Share of visits that used search or filters, and how long they lasted:
-
-```kusto
-customEvents
-| where timestamp > ago(30d) and name == "Dialog.ActivityLog.Close" and customDimensions["filter.available"] == "true"
-| extend durationMs = tolong(customDimensions["duration.ms"])
-| summarize visits = count(), users = dcount(user_Id),
-    searched = countif(customDimensions["search.used"] == "true"),
-    searchedWithoutResults = countif(customDimensions["search.noResults"] == "true"),
-    filtered = countif(customDimensions["filter.used"] == "true"),
-    medianSeconds = percentile(durationMs, 50) / 1000.0
-    by source = tostring(customDimensions["open.source"])
-```
-
 ### Trace Correlation
 
 The frontend correlates with backend traces through the `trackFetchDependency` function:
