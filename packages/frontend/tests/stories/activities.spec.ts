@@ -336,3 +336,46 @@ test.describe('Activity history - transmissions and activities', () => {
     await expect(dialog.getByText('Det er ikke registrert noen aktiviteter på denne meldingen.')).toBeVisible();
   });
 });
+
+test.describe('Activity log filter on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('shows a results button and keeps the log open when the filter drawer closes', async ({ page }) => {
+    await page.goto(appUrlWithPlaywrightId('activity-history'));
+    await page.getByRole('link', { name: 'This has a sender name defined' }).click();
+    await page.getByRole('button', { name: 'Aktivitetslogg', exact: true }).first().click();
+
+    const activityLog = page.getByRole('dialog', { name: 'This has a sender name defined' });
+    const filterDrawer = page.getByRole('dialog', { name: 'Type aktivitet' });
+    const activityEntry = activityLog.getByText('Skatteetaten: Meldingen ble sendt.');
+    const notificationEntry = activityLog.getByText('Varsel på SMS til +4799887766 ble levert.');
+    await expect(activityLog).toBeVisible();
+
+    await activityLog.getByRole('button', { name: 'Alle typer' }).click();
+    await filterDrawer.getByRole('option', { name: 'Varsler' }).click();
+    await filterDrawer.getByRole('button', { name: 'Vis alle resultater' }).click();
+    await expect(filterDrawer).toBeHidden();
+    await expect(activityLog).toBeVisible();
+    await expect(notificationEntry).toBeVisible();
+    await expect(activityEntry).toHaveCount(0);
+
+    await activityLog.getByRole('button', { name: 'Varsler' }).click();
+    await filterDrawer.getByRole('button', { name: 'Lukk' }).click();
+    await expect(filterDrawer).toBeHidden();
+    await expect(activityLog).toBeVisible();
+
+    await activityLog.getByRole('button', { name: 'Varsler' }).click();
+    await filterDrawer.getByRole('option', { name: 'Alle typer' }).click();
+    await expect(filterDrawer).toBeHidden();
+    await expect(activityLog).toBeVisible();
+    await expect(activityEntry).toBeVisible();
+
+    await activityLog.getByRole('button', { name: 'Alle typer' }).click();
+    await page.keyboard.press('Escape');
+    await expect(filterDrawer).toBeHidden();
+    await expect(activityLog).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(activityLog).toBeHidden();
+  });
+});
