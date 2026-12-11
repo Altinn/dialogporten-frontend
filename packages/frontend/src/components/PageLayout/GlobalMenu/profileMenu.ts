@@ -1,10 +1,8 @@
 import type { MenuItemProps, MenuItemSize, MenuProps, Theme } from '@altinn/altinn-components';
 import { formatDisplayName } from '@altinn/altinn-components';
 import {
-  BellIcon,
   Buildings2Icon,
   ChatExclamationmarkIcon,
-  HeartIcon,
   InboxFillIcon,
   InboxIcon,
   MagnifyingGlassIcon,
@@ -16,24 +14,16 @@ import { getAccessAMUILink, getInfoPortalLink } from '../../../auth';
 import { i18n } from '../../../i18n/config.ts';
 import { pruneSearchQueryParams } from '../../../pages/Inbox/queryParams.ts';
 import { PageRoutes } from '../../../pages/routes.ts';
-import { createMenuItemComponent, isRouteSelected } from './shared.tsx';
+import {
+  buildProfileShortcutItems,
+  createMenuItemComponent,
+  isRouteSelected,
+  type MenuBuilderArgs,
+} from './shared.tsx';
 import type { UseGlobalMenuProps } from './useGlobalMenu.ts';
 
-export function buildProfileMenu({
-  t,
-  currentEndUserName,
-  pathname,
-  currentSearchQuery,
-  fromView,
-  hasOnlySelfParty,
-}: {
-  t: (key: string, vars?: Record<string, string>) => string;
-  currentEndUserName?: string;
-  pathname: string;
-  currentSearchQuery: string;
-  fromView?: string;
-  hasOnlySelfParty: boolean;
-}): UseGlobalMenuProps {
+export function buildProfileMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
+  const { t, currentEndUserName, pathname, currentSearchQuery, fromView } = args;
   const menuGroups = {
     shortcuts: {
       title: t('word.shortcuts'),
@@ -49,7 +39,7 @@ export function buildProfileMenu({
       defaultItemSize: 'sm' as MenuItemSize,
     },
     'profile-shortcut': {
-      divider: true,
+      divider: false,
       title: t('parties.current_end_user', { name: currentEndUserName ?? 'n/a' }),
     },
   };
@@ -71,45 +61,7 @@ export function buildProfileMenu({
       as: createMenuItemComponent({
         to: PageRoutes.profile + pruneSearchQueryParams(currentSearchQuery),
       }),
-      items: [
-        ...(hasOnlySelfParty
-          ? []
-          : ([
-              {
-                id: '1',
-                groupId: '2',
-                icon: HeartIcon,
-                size: 'md',
-                title: t('sidebar.profile.parties'),
-                selected: isRouteSelected(pathname, PageRoutes.partiesOverview, fromView),
-                as: createMenuItemComponent({
-                  to: PageRoutes.partiesOverview + pruneSearchQueryParams(currentSearchQuery),
-                }),
-              },
-              {
-                id: '2',
-                groupId: '2',
-                icon: BellIcon,
-                size: 'md',
-                title: t('sidebar.profile.notifications'),
-                selected: isRouteSelected(pathname, PageRoutes.notifications, fromView),
-                as: createMenuItemComponent({
-                  to: PageRoutes.notifications + pruneSearchQueryParams(currentSearchQuery),
-                }),
-              },
-            ] satisfies MenuItemProps[])),
-        {
-          id: '3',
-          groupId: 'saved-searches',
-          icon: MagnifyingGlassIcon,
-          size: 'md',
-          title: t('sidebar.saved_searches'),
-          selected: isRouteSelected(pathname, PageRoutes.savedSearches, fromView),
-          as: createMenuItemComponent({
-            to: PageRoutes.savedSearches + pruneSearchQueryParams(currentSearchQuery),
-          }),
-        },
-      ],
+      items: buildProfileShortcutItems(args, 'sidebar'),
     },
   ];
 
@@ -221,30 +173,23 @@ export function buildProfileMenu({
     },
   ];
 
-  const profileMenuItem: MenuItemProps = {
-    groupId: 'profile-shortcut',
-    id: 'profile',
-    size: 'sm',
-    as: createMenuItemComponent({
-      to: PageRoutes.profile + pruneSearchQueryParams(currentSearchQuery),
-    }),
-    icon: PersonCircleIcon,
-    title: t('sidebar.profile'),
-    selected: true,
-    items: [],
-  };
-
   const desktopMenu: MenuProps = {
     groups: menuGroups,
     items: [
       ...globalMenuItems,
-      ...helpItems,
       {
-        ...profileMenuItem,
+        groupId: 'profile-shortcut',
+        id: 'profile',
+        size: 'sm',
+        as: createMenuItemComponent({
+          to: PageRoutes.profile + pruneSearchQueryParams(currentSearchQuery),
+        }),
+        icon: PersonCircleIcon,
+        title: t('sidebar.profile'),
         selected: isRouteSelected(pathname, PageRoutes.profile, fromView),
-        expanded: true,
-        items: profileItems[0]?.items?.map((item) => ({ ...item, size: 'sm' })),
       },
+      ...buildProfileShortcutItems(args, 'globalMenu'),
+      ...helpItems,
     ],
   };
 

@@ -78,6 +78,8 @@ test.describe('Content the user is not allowed to see', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(hiddenTransmission)).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Vedtak om tilskudd' })).toBeVisible();
+    await expect(dialog.getByText(/åpnet «/)).toHaveCount(2);
+    await expect(dialog.getByText(/åpnet «»/)).toHaveCount(0);
 
     await dialog.getByRole('searchbox').fill('vedtak');
     await expect(dialog.getByRole('button', { name: 'Vedtak om tilskudd' })).toBeVisible();
