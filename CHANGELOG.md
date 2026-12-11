@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.196.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.195.0...v1.196.0) (2026-12-11)
+
+
+### Features
+
+* **analytics:** track activity log opens, closes, search and filter use ([#4937](https://github.com/Altinn/dialogporten-frontend/issues/4937)) ([e6b79c6](https://github.com/Altinn/dialogporten-frontend/commit/e6b79c67cefe34c69f7881feae753a7d5119896b))
+
 ## [1.195.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.194.0...v1.195.0) (2026-12-10)
 
 
