@@ -30,7 +30,7 @@ const findDataById = async <T>(
 
 const findProfileById = (url: string) => findDataById<Profile>(url, 'profile', mockedProfile);
 const findFeaturesById = (url: string) => findDataById<Record<string, boolean>>(url, 'features', mockedFeatures);
-const findPartiesById = (url: string) => findDataById<PartyFieldsFragment[]>(url, 'parties', mockedParties);
+const findPartiesById = (url: string) => findDataById<PartyFieldsFragment[] | null>(url, 'parties', mockedParties);
 const findDialogsById = (url: string) => findDataById<MockDialog[]>(url, 'dialogs', mockedDialogs);
 const findSavedSearchesById = (url: string) =>
   findDataById<SavedSearchesFieldsFragment[]>(url, 'searches', mockedSearches);
@@ -41,7 +41,7 @@ export const getMockedData = async (
 ): Promise<{
   profile: Profile;
   dialogs: MockDialog[];
-  parties: PartyFieldsFragment[];
+  parties: PartyFieldsFragment[] | null;
   savedSearches: SavedSearchesFieldsFragment[];
   organizations: OrganizationFieldsFragment[];
   features: Record<string, boolean>;

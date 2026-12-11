@@ -341,25 +341,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
     [searchMode, enteredSearchValue],
   );
 
-  if (unableToLoadParties) {
-    return (
-      <PageBase>
-        <ServiceAlert />
-        <Heading as="h1" size="xl">
-          {t(getPageRouteTitle(PageRoutes[viewType]))}
-        </Heading>
-        <DsAlert data-color="danger">
-          <Heading data-size="xs">{t('inbox.unable_to_load_parties.title')}</Heading>
-          <DsParagraph>
-            {t('inbox.unable_to_load_parties.body')}
-            <a href="/api/logout">{t('inbox.unable_to_load_parties.link')}</a>
-          </DsParagraph>
-        </DsAlert>
-      </PageBase>
-    );
-  }
-
-  if (partiesEmptyList) {
+  if (partiesEmptyList || unableToLoadParties) {
     return (
       <PageBase>
         <ServiceAlert />

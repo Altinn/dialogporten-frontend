@@ -78,7 +78,6 @@ export const Party = objectType({
     t.string('partyUuid', { resolve: (party) => party.partyUuid });
     t.int('partyTypeName', { resolve: (party) => party.partyTypeName });
     t.string('orgNumber', { resolve: (party) => party.orgNumber });
-    t.string('ssn', { resolve: (party) => party.ssn });
     t.nullable.string('unitType', {
       resolve: (party) => party.unitType,
     });
@@ -104,7 +103,6 @@ export const Party = objectType({
 export const Person = objectType({
   name: 'Person',
   definition(t) {
-    t.string('ssn', { resolve: (person) => person.ssn });
     t.string('name', { resolve: (person) => person.name });
     t.string('firstName', { resolve: (person) => person.firstName });
     t.string('middleName', { resolve: (person) => person.middleName });

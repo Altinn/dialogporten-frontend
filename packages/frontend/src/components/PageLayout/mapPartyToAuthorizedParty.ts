@@ -1,6 +1,8 @@
 import type { AuthorizedParty } from '@altinn/altinn-components';
 import type { PartyFieldsFragment, SubPartyFieldsFragment } from 'bff-types-generated';
 
+export type AccountParty = Omit<PartyFieldsFragment, 'partyId'>;
+
 /**
  * Extracts the identifier number from URN format
  * Format: "urn:altinn:{type}:identifier-no:{number}"
@@ -13,7 +15,7 @@ export const extractIdentifierNumber = (partyId?: string): string | undefined =>
   return parts[1];
 };
 
-const toAuthorizedParty = (party: PartyFieldsFragment | SubPartyFieldsFragment): AuthorizedParty => {
+const toAuthorizedParty = (party: AccountParty | SubPartyFieldsFragment): AuthorizedParty => {
   return {
     partyUuid: party.partyUuid,
     name: party.name,
@@ -28,7 +30,7 @@ const toAuthorizedParty = (party: PartyFieldsFragment | SubPartyFieldsFragment):
   };
 };
 
-export const mapPartiesToAuthorizedParties = (parties: PartyFieldsFragment[]): AuthorizedParty[] => {
+export const mapPartiesToAuthorizedParties = (parties: AccountParty[]): AuthorizedParty[] => {
   const subPartyUuids = new Set(parties.flatMap((party) => party.subParties?.map((sub) => sub.partyUuid) ?? []));
 
   return parties
