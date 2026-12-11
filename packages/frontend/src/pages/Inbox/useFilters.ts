@@ -2,6 +2,7 @@ import type { FilterProps, FilterState } from '@altinn/altinn-components';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { markServiceSearchUsed, trackServiceFilterClose } from '../../analytics/serviceFilterClose.ts';
 import type { InboxViewType } from '../../api/hooks/useDialogs.tsx';
 import { useDialogsForRecommendations } from '../../api/hooks/useDialogsForRecommendations.tsx';
 import { useFilterServiceResources } from '../../api/hooks/useServiceResource.ts';
@@ -34,12 +35,6 @@ export const useFilters = ({ viewType }: UseFiltersProps): UseFiltersOutput => {
   });
   const [params] = useSearchParams();
 
-  const onServiceFilterOpenChange = useCallback((open: boolean) => {
-    if (open) {
-      setHasOpenedServiceFilter(true);
-    }
-  }, []);
-
   const currentFilters = useMemo(() => {
     const filters = readFiltersFromURLQuery(params.toString());
     const normalizedFilters: Record<string, string[]> = {};
@@ -58,6 +53,18 @@ export const useFilters = ({ viewType }: UseFiltersProps): UseFiltersOutput => {
   }, [params]);
 
   const serviceFilterValues = currentFilters.service;
+
+  const onServiceFilterOpenChange = useCallback(
+    (open: boolean) => {
+      if (open) {
+        setHasOpenedServiceFilter(true);
+      } else if (!isLoadingServiceResources) {
+        trackServiceFilterClose(serviceResources.length, serviceFilterValues?.length ?? 0);
+      }
+    },
+    [isLoadingServiceResources, serviceResources.length, serviceFilterValues],
+  );
+
   const serviceFilter = useMemo(
     () =>
       createServiceFilter({
@@ -66,6 +73,7 @@ export const useFilters = ({ viewType }: UseFiltersProps): UseFiltersOutput => {
         allOrganizations: organizations,
         loading: isLoadingServiceResources,
         onOpenChange: onServiceFilterOpenChange,
+        onSearchChange: markServiceSearchUsed,
       }),
     [serviceResources, serviceFilterValues, organizations, isLoadingServiceResources, onServiceFilterOpenChange],
   );

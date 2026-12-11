@@ -126,3 +126,24 @@ customEvents
 | summarize changes = count() by category = tostring(customDimensions["filter.category"]), value = tostring(customDimensions["filter.value"])
 | order by changes desc
 ```
+
+## Inbox service filter
+
+`Inbox.ServiceFilter.Close` is sent when the user closes the service filter in the inbox, whether or not anything changed. It is not sent while the list of services is loading.
+
+| Property | Value |
+| --- | --- |
+| `service.availableCountBucket` | Number of services in the list, grouped like `user.partyCountBucket` |
+| `service.selectedCount` | Number of selected services |
+| `service.usedSearch` | `true` if the user typed in the search field while the filter was open |
+| `service.limitReached` | `true` if more services are selected than the limit of 20 (`MAX_SERVICE_RESOURCE_SIZE`) |
+
+Users with more than 1 000 parties get the full catalogue instead of the services for their parties. This is not sent as its own property, because `user.partyCountBucket` from `1001–10000` and up shows it. The helpers are in `analytics/serviceFilterClose.ts`.
+
+How often the user searched or reached the limit, per list size:
+
+```kusto
+customEvents
+| where timestamp > ago(30d) and name == "Inbox.ServiceFilter.Close"
+| summarize closes = count(), searched = countif(customDimensions["service.usedSearch"] == "true"), limitReached = countif(customDimensions["service.limitReached"] == "true") by availableCountBucket = tostring(customDimensions["service.availableCountBucket"])
+```
