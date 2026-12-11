@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { PartyFieldsFragment } from 'bff-types-generated';
 import { useSearchParams } from 'react-router';
-import { getUserContext, type UserContext } from '../../analytics/userContext.ts';
+import { countParties, getUserContext, type UserContext } from '../../analytics/userContext.ts';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 import { getSelectedGroupFromQueryParams, type PartyGroup } from '../../pages/Inbox/queryParams.ts';
 import type { PartyGraph } from '../../utils/partyGraph.ts';
@@ -186,6 +186,16 @@ export const useSelectedPartyIds = (): string[] => {
   const { data = [] } = useQuery({
     ...selectedPartiesQueryOptions,
     select: selectPartyIds,
+  });
+  return data;
+};
+
+const selectPartyCount = (parties: PartyFieldsFragment[]): number => countParties(parties).all;
+
+export const usePartyCount = (): number => {
+  const { data = 0 } = useQuery({
+    ...partiesQueryOptions,
+    select: selectPartyCount,
   });
   return data;
 };

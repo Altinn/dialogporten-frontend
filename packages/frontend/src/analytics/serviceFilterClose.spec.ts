@@ -11,21 +11,22 @@ describe('trackServiceFilterClose', () => {
     trackEvent.mockClear();
   });
 
-  it('sends the counts and whether the limit was reached', () => {
-    trackServiceFilterClose(250, MAX_SERVICE_RESOURCE_SIZE + 1);
+  it('sends the counts, whether the limit was reached and whether the list is the full catalogue', () => {
+    trackServiceFilterClose(250, MAX_SERVICE_RESOURCE_SIZE + 1, 1001);
 
     expect(trackEvent).toHaveBeenCalledWith(ANALYTICS_EVENTS.INBOX_SERVICE_FILTER_CLOSE, {
       'service.availableCountBucket': '101–1000',
       'service.selectedCount': MAX_SERVICE_RESOURCE_SIZE + 1,
       'service.usedSearch': false,
       'service.limitReached': true,
+      'service.isFullCatalogue': true,
     });
   });
 
   it('sends usedSearch only for the close after a search', () => {
     markServiceSearchUsed();
-    trackServiceFilterClose(10, 1);
-    trackServiceFilterClose(10, 1);
+    trackServiceFilterClose(10, 1, 3);
+    trackServiceFilterClose(10, 1, 3);
 
     expect(trackEvent.mock.calls[0][1]).toHaveProperty(['service.usedSearch'], true);
     expect(trackEvent.mock.calls[1][1]).toHaveProperty(['service.usedSearch'], false);

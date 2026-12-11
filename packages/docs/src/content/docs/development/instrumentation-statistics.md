@@ -178,8 +178,9 @@ customEvents
 | `service.selectedCount` | Number of selected services |
 | `service.usedSearch` | `true` if the user typed in the search field while the filter was open |
 | `service.limitReached` | `true` if more services are selected than the limit of 20 (`MAX_SERVICE_RESOURCE_SIZE`) |
+| `service.isFullCatalogue` | `true` if the user has more than 1 000 parties, and so gets every service |
 
-Users with more than 1 000 parties get the full catalogue instead of the services for their parties. This is not sent as its own property, because `user.partyCountBucket` from `1001–10000` and up shows it. The helpers are in `analytics/serviceFilterClose.ts`.
+`service.isFullCatalogue` uses the same party count as `user.partyCountBucket`. The helpers are in `analytics/serviceFilterClose.ts`.
 
 How often the user searched or reached the limit, per list size:
 

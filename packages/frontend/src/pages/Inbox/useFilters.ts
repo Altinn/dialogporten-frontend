@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 import { markServiceSearchUsed, trackServiceFilterClose } from '../../analytics/serviceFilterClose.ts';
 import type { InboxViewType } from '../../api/hooks/useDialogs.tsx';
 import { useDialogsForRecommendations } from '../../api/hooks/useDialogsForRecommendations.tsx';
+import { usePartyCount } from '../../api/hooks/usePartiesSelectors.ts';
 import { useFilterServiceResources } from '../../api/hooks/useServiceResource.ts';
 import { useDateFnsLocale } from '../../i18n/useDateFnsLocale.tsx';
 import { getOrganization } from '../../utils/organizations.ts';
@@ -53,16 +54,17 @@ export const useFilters = ({ viewType }: UseFiltersProps): UseFiltersOutput => {
   }, [params]);
 
   const serviceFilterValues = currentFilters.service;
+  const partyCount = usePartyCount();
 
   const onServiceFilterOpenChange = useCallback(
     (open: boolean) => {
       if (open) {
         setHasOpenedServiceFilter(true);
       } else if (!isLoadingServiceResources) {
-        trackServiceFilterClose(serviceResources.length, serviceFilterValues?.length ?? 0);
+        trackServiceFilterClose(serviceResources.length, serviceFilterValues?.length ?? 0, partyCount);
       }
     },
-    [isLoadingServiceResources, serviceResources.length, serviceFilterValues],
+    [isLoadingServiceResources, serviceResources.length, serviceFilterValues, partyCount],
   );
 
   const serviceFilter = useMemo(
