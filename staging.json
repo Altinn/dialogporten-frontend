@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "label": "CI/CD Staging",
-  "message": "v1.195.0",
-  "color": "#2ea44f",
+  "message": "v1.196.0",
+  "color": "#cf222e",
   "labelColor": "#24292e",
   "namedLogo": "github"
 }
