@@ -1,6 +1,7 @@
 import {
   type FilterState,
   type GlobalHeaderProps,
+  type MenuProps,
   QueryLabel,
   type ToolbarSearchProps,
   useAccountSelector,
@@ -14,6 +15,7 @@ import { ANALYTICS_EVENTS } from '../../analytics/analyticsEvents.ts';
 import { getPartySwitchTarget, trackPartySwitch } from '../../analytics/partySwitch.ts';
 import { trackSearchSubmit } from '../../analytics/searchSubmit.ts';
 import { useParties } from '../../api/hooks/useParties.ts';
+import { hasOnlySelfParty } from '../../api/hooks/usePartiesSelectors.ts';
 import { updateLanguage } from '../../api/queries.ts';
 import { createFiltersURLQuery, getFrontPageLink } from '../../auth/url.ts';
 import { useErrorLogger } from '../../hooks/useErrorLogger';
@@ -23,17 +25,27 @@ import { useProfile } from '../../pages/Profile/useProfile.tsx';
 import { PageRoutes } from '../../pages/routes.ts';
 import { useGlobalMenu } from './GlobalMenu/useGlobalMenu.ts';
 import { mapPartiesToAuthorizedParties } from './mapPartyToAuthorizedParty';
+import { getProfileParty } from './profileParty.ts';
 import { getSearchLabels, pruneSearchValue } from './Search/getSearchLabels.ts';
 import { useSearchString } from './Search/useSearchString.ts';
 
 interface UseHeaderConfigOutput {
   headerProps: GlobalHeaderProps;
   inboxSearch: ToolbarSearchProps;
+  sidebarMenu: MenuProps;
 }
 
 export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutput => {
-  const { currentEndUser, parties, selectedParties, isLoading, currentPartyUuid, setSelectedPartyIds, partyGraph } =
-    useParties();
+  const {
+    currentEndUser,
+    parties,
+    selectedParties,
+    isLoading,
+    isError: partiesUnavailable,
+    currentPartyUuid,
+    setSelectedPartyIds,
+    partyGraph,
+  } = useParties();
   const { t, i18n } = useTranslation();
   const { logError } = useErrorLogger();
   const location = useLocation();
@@ -42,6 +54,7 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
   const { searchValue, setSearchValue, onClear } = useSearchString();
 
   const {
+    profile,
     favoritesGroup,
     addFavoriteParty,
     deleteFavoriteParty,
@@ -141,7 +154,16 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
     [updateShowDeletedEntities, logError],
   );
 
-  const partyListDTO = useMemo(() => mapPartiesToAuthorizedParties(parties), [parties]);
+  // The profile party supplies identity for the header and menus during a parties outage.
+  const profileUser = profile?.user;
+  const profileParty = useMemo(
+    () => (partiesUnavailable ? getProfileParty(profileUser) : undefined),
+    [partiesUnavailable, profileUser],
+  );
+  const partyListDTO = useMemo(
+    () => mapPartiesToAuthorizedParties(partiesUnavailable ? (profileParty ? [profileParty] : []) : parties),
+    [partiesUnavailable, parties, profileParty],
+  );
 
   /* Must be referentially stable: useAccountSelector's full-list materialization memo depends on this
    * array, so a fresh array per render re-runs that O(n) rebuild on every header render. */
@@ -150,24 +172,34 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
     [favoritesGroup?.parties],
   );
 
-  const selfAccountUuid = currentEndUser?.partyUuid;
+  const headerEndUser = partiesUnavailable ? profileParty : currentEndUser;
+  const selfAccountUuid = headerEndUser?.partyUuid;
+  const accountSwitchingOptions = partiesUnavailable
+    ? {}
+    : {
+        favoriteAccountUuids,
+        onSelectAccount: handleSelectAccount,
+        onToggleFavorite: handleToggleFavorite,
+        showDeletedUnits: shouldShowDeletedEntities ?? undefined,
+        onShowDeletedUnitsChange: handleShowDeletedUnitsChange,
+      };
 
   const accountSelector = useAccountSelector({
     partyListDTO,
-    favoriteAccountUuids,
-    currentAccountUuid: currentPartyUuid,
+    currentAccountUuid: partiesUnavailable ? selfAccountUuid : (currentPartyUuid ?? selfAccountUuid),
     selfAccountUuid,
     isLoading,
     virtualized: partyListDTO.length > 20,
-    onSelectAccount: handleSelectAccount,
-    onToggleFavorite: handleToggleFavorite,
     languageCode: i18n.language,
-    showDeletedUnits: shouldShowDeletedEntities ?? undefined,
-    onShowDeletedUnitsChange: handleShowDeletedUnitsChange,
+    ...accountSwitchingOptions,
   });
 
-  const { mobileMenu, desktopMenu } = useGlobalMenu();
+  const { mobileMenu, desktopMenu, sidebarMenu } = useGlobalMenu({
+    currentEndUserName: headerEndUser?.name,
+    hasOnlySelfParty: partiesUnavailable || hasOnlySelfParty(parties),
+  });
 
+  const showGenericAccount = partiesUnavailable && !profileParty;
   const handleUpdateLanguage = async (language: string) => {
     if (language === i18n.language) return;
     /* Update locally first so duplicate onSelect calls from the library
@@ -224,7 +256,19 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
       },
     },
     desktopMenu,
-    accountSelector,
+    accountSelector: partiesUnavailable
+      ? {
+          ...accountSelector,
+          accountMenu: {
+            ...accountSelector.accountMenu,
+            groups: {},
+            currentAccount: showGenericAccount
+              ? { id: 'logged-in-user', name: t('word.logged_in'), type: 'person', icon: { name: '', type: 'person' } }
+              : accountSelector.accountMenu.currentAccount,
+          },
+        }
+      : accountSelector,
+    disableAccountSelection: showGenericAccount,
   };
 
   const ignoreCountFor = ['fromDate', 'toDate', 'search'];
@@ -312,5 +356,6 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
   return {
     headerProps: globalHeaderProps,
     inboxSearch,
+    sidebarMenu,
   };
 };

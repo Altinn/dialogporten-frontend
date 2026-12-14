@@ -28,13 +28,11 @@ export const profile: Profile = {
       partyUuid: 'urn:altinn:person:uuid:stortest-person',
       partyTypeName: 1,
       orgNumber: '',
-      ssn: '22816298923',
       unitType: null,
       name: 'STORTEST PERSON',
       isDeleted: false,
       onlyHierarchyElementWithNoAccess: false,
       person: {
-        ssn: '22816298923',
         name: 'STORTEST PERSON',
         firstName: 'STORTEST',
         middleName: '',

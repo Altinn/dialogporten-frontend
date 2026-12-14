@@ -1,7 +1,6 @@
 import type { MenuProps } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
-import { useCurrentEndUser, useHasOnlySelfParty } from '../../../api/hooks/usePartiesSelectors.ts';
 import { PageRoutes } from '../../../pages/routes.ts';
 import { buildInboxMenu } from './inboxMenu.ts';
 import { buildProfileMenu } from './profileMenu.ts';
@@ -13,17 +12,17 @@ export interface UseGlobalMenuProps {
   mobileMenu?: MenuProps;
 }
 
-export const useGlobalMenu = (): UseGlobalMenuProps => {
+export const useGlobalMenu = ({
+  currentEndUserName,
+  hasOnlySelfParty,
+}: Pick<MenuBuilderArgs, 'currentEndUserName' | 'hasOnlySelfParty'>): UseGlobalMenuProps => {
   const { pathname, search: currentSearchQuery, state } = useLocation();
   const isProfile = pathname.includes(PageRoutes.profile);
   const fromView = (state as { fromView?: string })?.fromView;
   const { t } = useTranslation();
-  const currentEndUser = useCurrentEndUser();
-  const hasOnlySelfParty = useHasOnlySelfParty();
-
   const args: MenuBuilderArgs = {
     t,
-    currentEndUserName: currentEndUser?.name,
+    currentEndUserName,
     pathname,
     currentSearchQuery,
     fromView,

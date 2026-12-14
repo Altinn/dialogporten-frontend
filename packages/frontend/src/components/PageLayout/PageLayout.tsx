@@ -27,7 +27,6 @@ import { PageRoutes } from '../../pages/routes.ts';
 import { useGlobalState } from '../../useGlobalState.ts';
 import { useAuth } from '../Login/AuthContext.tsx';
 import { useFooter } from './Footer/useFooter.ts';
-import { useGlobalMenu } from './GlobalMenu/useGlobalMenu.ts';
 import { getPageRouteTitle } from './pageRouteToTitle.ts';
 import { useHeaderConfig } from './useHeaderConfig.tsx';
 
@@ -50,9 +49,8 @@ export const PageLayout: React.FC = () => {
   const [selectedGroup] = useGlobalState<PartyGroup | null>(QUERY_KEYS.SELECTED_GROUP, null);
   const [selectedParties] = useGlobalState<PartyFieldsFragment[]>(QUERY_KEYS.SELECTED_PARTIES, []);
   const [isErrorState] = useGlobalState<boolean>(QUERY_KEYS.ERROR_STATE, false);
-  const { headerProps } = useHeaderConfig();
+  const { headerProps, sidebarMenu } = useHeaderConfig();
   const footer: FooterProps = useFooter();
-  const { sidebarMenu } = useGlobalMenu();
   const { state, pathname } = useLocation();
   const fromView = (state as { fromView?: string })?.fromView;
   const { consent, rejectAll, acceptAll, isAnswered } = useConsent();
