@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.197.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.196.0...v1.197.0) (2026-12-14)
+
+
+### Features
+
+* **analytics:** track inbox search and filter usage ([#4946](https://github.com/Altinn/dialogporten-frontend/issues/4946)) ([00c8133](https://github.com/Altinn/dialogporten-frontend/commit/00c81331d303a611ac5f60dc5d53eef456f80613))
+
 ## [1.196.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.195.0...v1.196.0) (2026-12-11)
 
 
