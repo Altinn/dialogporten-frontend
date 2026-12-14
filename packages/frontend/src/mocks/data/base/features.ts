@@ -10,4 +10,5 @@ export const features = {
   'dialogDetails.enableForwardByEmail': true,
   'global.enableSkyra': false,
   'global.enableCookieBanner': false,
+  'global.enableOutageFallback': true,
 };

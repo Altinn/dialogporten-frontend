@@ -13,9 +13,8 @@ import {
 } from '../../pages/Inbox/queryParams.ts';
 import { useProfile } from '../../pages/Profile/useProfile.tsx';
 import { useGlobalState } from '../../useGlobalState.ts';
-import { normalizeFlattenParties } from '../../utils/normalizeFlattenParties.ts';
 import { buildPartyGraph, EMPTY_PARTY_GRAPH, type PartyGraph } from '../../utils/partyGraph.ts';
-import { graphQLSDK } from '../queries.ts';
+import { partiesQueryOptions } from './partiesQuery.ts';
 import { MAX_DIALOG_PARTY_SIZE } from './useDialogs.tsx';
 
 export type ProfileType = 'company' | 'person' | 'neutral';
@@ -87,17 +86,7 @@ export const useParties = (): UsePartiesOutput => {
     }
   };
 
-  const { data, isLoading, isSuccess, isError } = useAuthenticatedQuery<PartyFieldsFragment[]>({
-    queryKey: [QUERY_KEYS.PARTIES],
-    queryFn: async () => {
-      const response = await graphQLSDK.parties();
-      return normalizeFlattenParties(response.parties);
-    },
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
-    retry: 2,
-    retryDelay: 500,
-  });
+  const { data, isLoading, isSuccess, isError } = useAuthenticatedQuery<PartyFieldsFragment[]>(partiesQueryOptions);
 
   const handleSetSelectedParties = (parties: PartyFieldsFragment[] | null) => {
     if (parties?.length) {

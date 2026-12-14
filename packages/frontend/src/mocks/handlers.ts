@@ -14,6 +14,7 @@ import {
   SystemLabel,
 } from 'bff-types-generated';
 import { graphql, HttpResponse, http } from 'msw';
+import type { DialogportenErrorDetails } from '../api/outage/dialogportenOutage.ts';
 import { filterDialogs, STORY_MARKDOWN_URL, toDialogById, toSearchDialog } from './data/base/helper.ts';
 import type { ForwardingMock, MockDialog } from './data/base/mockDialog.ts';
 import { getMockedData } from './data.ts';
@@ -31,6 +32,7 @@ export type InMemoryStore = {
   notificationLogs?: NotificationLogsResponse[];
   notificationSettings?: NotificationSettingsResponse[];
   username?: string | null;
+  outage?: DialogportenErrorDetails | null;
 };
 
 const inMemoryStore: InMemoryStore = {
@@ -56,6 +58,7 @@ const inMemoryStore: InMemoryStore = {
     },
   ],
   username: null,
+  outage: data.outage,
 };
 
 const isAuthenticatedMock = http.get('/api/isAuthenticated', () => {
@@ -437,6 +440,18 @@ const getMainContentHtmlMock = http.get('https://dialogporten-serviceprovider.ne
 });
 
 const getAllPartiesMock = graphql.query('parties', () => {
+  if (inMemoryStore.outage) {
+    return HttpResponse.json({
+      errors: [
+        {
+          message: `Upstream GraphQL request failed: Request failed with status code ${inMemoryStore.outage.status}`,
+          path: ['parties'],
+          extensions: { dialogporten: inMemoryStore.outage },
+        },
+      ],
+    });
+  }
+
   if (inMemoryStore.parties === null) {
     return HttpResponse.json({ errors: [{ message: 'Parties unavailable' }] });
   }

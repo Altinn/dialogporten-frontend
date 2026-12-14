@@ -22,6 +22,7 @@ export const QUERY_KEYS = {
   SET_DELETE_LABEL_LOADING: 'setDeleteLabelLoading',
   SET_UNDO_LABEL_LOADING: 'setUndoLabelLoading',
   ERROR_STATE: 'errorState',
+  DIALOGPORTEN_OUTAGE: 'dialogportenOutage',
   IS_SELF_IDENTIFIED_USER: 'isSelfIdentifiedUser',
   ALERT_BANNER: 'alertBanner',
   ALTINN_COOKIE: 'altinnCookie',

@@ -9,6 +9,7 @@ import { useErrorLogger } from '../../hooks/useErrorLogger';
 import { pruneSearchQueryParams } from '../../pages/Inbox/queryParams.ts';
 import { getNavigationOrigin } from '../../utils/viewType.ts';
 import { invalidateDialogQueries } from '../invalidateDialogQueries.ts';
+import { checkDialogportenAvailability } from '../outage/useDialogportenOutage.ts';
 import { getSubscriptionQuery } from '../subscription.ts';
 
 type EventSourceEvent = Error & {
@@ -43,6 +44,7 @@ export const useDialogByIdSubscription = (
   refreshDialogToken: () => Promise<string | undefined>,
 ) => {
   const disableSubscriptions = useFeatureFlag<boolean>('dialogporten.disableSubscriptions');
+  const isOutageHandlingEnabled = useFeatureFlag<boolean>('global.enableOutageFallback');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
@@ -57,6 +59,8 @@ export const useDialogByIdSubscription = (
   dialogTokenRef.current = dialogToken;
   const refreshDialogTokenRef = useRef(refreshDialogToken);
   refreshDialogTokenRef.current = refreshDialogToken;
+  const isOutageHandlingEnabledRef = useRef(isOutageHandlingEnabled);
+  isOutageHandlingEnabledRef.current = isOutageHandlingEnabled;
 
   // Flips false→true once when the fresh token arrives, but stays true on subsequent refreshes.
   // This triggers the effect exactly once for initial connection without reconnecting on every token change.
@@ -165,6 +169,13 @@ export const useDialogByIdSubscription = (
         if (cancelled) return;
         if (err.responseCode === 0) {
           closeConnection();
+          if (isOutageHandlingEnabledRef.current && navigator.onLine) {
+            void checkDialogportenAvailability(queryClient).then((isAvailable) => {
+              if (isAvailable && !cancelled) {
+                scheduleReconnect();
+              }
+            });
+          }
           return;
         }
         logError(err, { context: 'useDialogByIdSubscription.onError', dialogId }, 'EventSource connection error');
