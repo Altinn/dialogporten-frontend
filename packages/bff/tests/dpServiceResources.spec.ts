@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Context, getSessionToken, type SessionStorageToken } from '../src/auth/oidc.ts';
 import { getDpServiceResources } from '../src/graphql/serviceResources/dpService.ts';
 
-vi.mock('axios', () => ({ default: vi.fn() }));
+vi.mock('axios', async (importOriginal) => ({ ...(await importOriginal<typeof import('axios')>()), default: vi.fn() }));
 vi.mock('../src/auth/oidc.ts', () => ({ getSessionToken: vi.fn() }));
 vi.mock('../src/config.ts', () => ({ default: { dialogporten: { graphqlUrl: 'https://dialogporten.test/graphql' } } }));
 vi.mock('@altinn/dialogporten-node-logger', () => ({ logger: { error: vi.fn() } }));
