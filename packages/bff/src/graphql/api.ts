@@ -3,13 +3,14 @@ import type { AsyncExecutor } from '@graphql-tools/utils';
 import axios, { type AxiosResponse } from 'axios';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
-import { print } from 'graphql';
+import { GraphQLError, print } from 'graphql';
 import depthLimit from 'graphql-depth-limit';
 import { createHandler } from 'graphql-http/lib/use/fastify';
 import config from '../config.ts';
 import { encryptPersonUrnsInResponse } from '../party/personUrnTransformers.ts';
 import { decryptPersonUrnsDeep } from '../party/transformPersonUrns.ts';
 import { graphqlCompression } from './compression.ts';
+import { dialogportenErrorExtensions } from './dialogportenError.ts';
 import { bffSchema, dialogportenSchema } from './schema.ts';
 
 const plugin: FastifyPluginAsync = async (fastify) => {
@@ -31,9 +32,9 @@ const plugin: FastifyPluginAsync = async (fastify) => {
       });
     } catch (err) {
       if (axios.isAxiosError(err)) {
-        const sanitized = new Error(`Upstream GraphQL request failed: ${err.message}`) as Error & { status?: number };
-        sanitized.status = err.response?.status;
-        throw sanitized;
+        throw new GraphQLError(`Upstream GraphQL request failed: ${err.message}`, {
+          extensions: dialogportenErrorExtensions(err),
+        });
       }
       throw err;
     }

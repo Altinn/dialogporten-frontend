@@ -1,7 +1,9 @@
 import { logger } from '@altinn/dialogporten-node-logger';
 import axios from 'axios';
+import { GraphQLError } from 'graphql';
 import { type Context, getSessionToken } from '../../auth/oidc.js';
 import config from '../../config.js';
+import { dialogportenErrorExtensions } from '../dialogportenError.ts';
 import type { LocalizedText } from './registryTypes.ts';
 import {
   getLocalizedTitle,
@@ -99,7 +101,7 @@ async function fetchDpServiceResources(context: Context, langs: string[]): Promi
  *
  * Throws on failure instead of returning an empty list, so the frontend doesn't cache an empty service
  * filter as a successful result. The thrown message reaches the client, so it stays generic; the details
- * are logged here.
+ * are logged here. Only the upstream HTTP error fields from dialogportenError.ts go to the client.
  */
 export async function getDpServiceResources(langs: string[], context: Context): Promise<ServiceResourceResponseDTO[]> {
   try {
@@ -120,6 +122,8 @@ export async function getDpServiceResources(langs: string[], context: Context): 
     );
   } catch (error) {
     logger.error({ err: error, cause: (error as Error).cause }, 'Error retrieving Dialogporten service resources:');
-    throw new Error('Failed to retrieve service resources from Dialogporten');
+    throw new GraphQLError('Failed to retrieve service resources from Dialogporten', {
+      extensions: dialogportenErrorExtensions(error),
+    });
   }
 }
