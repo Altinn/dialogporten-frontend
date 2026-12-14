@@ -45,6 +45,7 @@ interface ServiceFilterProps {
   allOrganizations: OrganizationLookup;
   loading?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onSearchChange?: () => void;
 }
 
 export enum DateFilterOption {
@@ -401,6 +402,7 @@ export const createServiceFilter = ({
   allOrganizations,
   loading = false,
   onOpenChange,
+  onSearchChange,
 }: ServiceFilterProps): FilterProps => {
   const serviceFilters: FilterProps[] = serviceResources.map((s) => ({
     id: s.id!,
@@ -420,6 +422,7 @@ export const createServiceFilter = ({
     removable: true,
     virtualized: true,
     searchable: true,
+    search: { name: 'service-search', onChange: onSearchChange },
     loading,
     loadingTitle: t('filter_bar.group.choose_service'),
     loadingLabel: t('filter_bar.loading_services'),

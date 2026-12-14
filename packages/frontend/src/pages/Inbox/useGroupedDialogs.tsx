@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, type LinkProps, useSearchParams } from 'react-router';
+import type { FilterChangeSource } from '../../analytics/filterChange.ts';
 import { MAX_COUNT_BULK_DIALOGS } from '../../api/hooks/useBulkActions.ts';
 import type { InboxViewType } from '../../api/hooks/useDialogs.tsx';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
@@ -54,7 +55,7 @@ interface UseGroupedDialogsProps {
   hasNextPage: boolean;
   isLoading: boolean;
   filterState?: FilterState;
-  onFiltersChange?: (filters: FilterState) => void;
+  onFiltersChange?: (filters: FilterState, source?: FilterChangeSource) => void;
   isFetchingNextPage?: boolean;
   applicablePartyCount: number;
   /* true if the search results are displayed */
@@ -214,7 +215,7 @@ const useGroupedDialogs = ({
     } else {
       next.systemLabel = [SCOPE_TO_SYSTEM_LABEL[scope]];
     }
-    onFiltersChange(next);
+    onFiltersChange(next, 'scope_shortcut');
   };
 
   const viewIsEmpty = !isLoading && items.length === 0 && !displaySearchResults;

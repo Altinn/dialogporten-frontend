@@ -7,7 +7,7 @@ export interface UserContext {
   'user.personCountBucket': string;
 }
 
-export const getUserContext = (parties: PartyFieldsFragment[]): UserContext => {
+export const countParties = (parties: PartyFieldsFragment[]) => {
   const allParties = new Set<string>();
   const organizations = new Set<string>();
   const persons = new Set<string>();
@@ -31,9 +31,14 @@ export const getUserContext = (parties: PartyFieldsFragment[]): UserContext => {
     }
   }
 
+  return { all: allParties.size, organizations: organizations.size, persons: persons.size };
+};
+
+export const getUserContext = (parties: PartyFieldsFragment[]): UserContext => {
+  const counts = countParties(parties);
   return {
-    'user.partyCountBucket': getCountBucket(allParties.size),
-    'user.organizationCountBucket': getCountBucket(organizations.size),
-    'user.personCountBucket': getCountBucket(persons.size),
+    'user.partyCountBucket': getCountBucket(counts.all),
+    'user.organizationCountBucket': getCountBucket(counts.organizations),
+    'user.personCountBucket': getCountBucket(counts.persons),
   };
 };
