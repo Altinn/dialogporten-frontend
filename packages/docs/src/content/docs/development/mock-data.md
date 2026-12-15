@@ -26,7 +26,7 @@ flowchart LR
 ```
 
 1. `src/main.tsx` starts the MSW worker from `src/mocks/browser.ts` when the app runs in dev and the URL has `mock=true`. In the same case it passes `isMocked` to `AuthProvider`, which then treats the user as logged in: it never asks the BFF for the session and never redirects to ID-porten.
-2. `src/mocks/data.ts` loads each data type (`profile`, `parties`, `dialogs`, `features`, `searches`, `services`) from `data/stories/<playwrightId>/<type>.ts`. If the story has no such file, it uses `data/base/<type>.ts`. The base saved searches are an empty list, and organizations always come from base.
+2. `src/mocks/data.ts` loads each data type (`profile`, `parties`, `dialogs`, `features`, `searches`, `services`, `outage`) from `data/stories/<playwrightId>/<type>.ts`. If the story has no such file, it uses `data/base/<type>.ts`. The base saved searches are an empty list, organizations always come from base, and `outage` has no base file, so Dialogporten is up unless a story says otherwise.
 3. `src/mocks/handlers.ts` puts the data in an in-memory store and answers every request from it:
    - The inbox queries filter the dialogs with `filterDialogs` and return each one through `toSearchDialog`.
    - `getDialogById` returns `toDialogById(dialog)`.
@@ -100,7 +100,7 @@ Some values are derived, so the inbox and the dialog page always agree:
    ```
 
    Leave out `...baseDialogs` if the scenario should only contain your own dialogs.
-2. Add `parties.ts`, `profile.ts`, `features.ts`, `services.ts` or `searches.ts` only if the scenario needs them.
+2. Add `parties.ts`, `profile.ts`, `features.ts`, `services.ts`, `searches.ts` or `outage.ts` only if the scenario needs them.
 3. Open the story in a spec with `await page.goto(appUrlWithPlaywrightId('my-story'))` (from `tests/index.ts`).
    By hand, open `http://localhost:5173/?mock=true&playwrightId=my-story` under `pnpm dev`, or `https://app.localhost/?mock=true&playwrightId=my-story` with `make dev`.
 
@@ -116,6 +116,7 @@ Some values are derived, so the inbox and the dialog page always agree:
 - **Action:** `guiActions`.
 - **Main content:** `mainContentReference`, with the content helpers in `base/helper.ts`, or `mainContentMarkdown` for text written in the story (the `fce-definition-list` story writes a receipt as a definition list). `getMockedUnauthorizedFCEContent()` gives content without access, here or as a transmission's `contentReference`. See the `fce-unauthorized` story.
 - **Forwarding by email:** `forwarding`. The attachments decide what the forward dialog offers, and `isDelegable` decides whether «Videresending er ikke mulig» suggests «Del og gi fullmakt».
+- **Dialogporten outage:** a story-level `outage.ts`, not a dialog field. It exports the `extensions.dialogporten` details the BFF forwards, and the `parties` query fails with them. See the `dialogporten-maintenance` and `dialogporten-unavailable` stories. The fallback page is behind the `global.enableOutageFallback` flag, which the base features turn on. `parties.ts` exporting `null` (the `parties-unavailable` story) gives a `parties` error without any details.
 - **The same dialog in two stories:** export it from one story and spread it in the other with `mockDialog({ ...otherDialog, ... })`. `activity-history` does this with the dialog from `transmissions`.
 
 See also [Playwright pitfalls](../automatedtests/#playwright-pitfalls), for example why mock pages need the Vite dev server and why `page.reload()` leaves them blank.

@@ -6,6 +6,7 @@ import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 import { getSelectedGroupFromQueryParams, type PartyGroup } from '../../pages/Inbox/queryParams.ts';
 import type { PartyGraph } from '../../utils/partyGraph.ts';
 import { buildPartyGraph, EMPTY_PARTY_GRAPH } from '../../utils/partyGraph.ts';
+import { partiesQueryOptions } from './partiesQuery.ts';
 import type { ProfileType, SelfIdentifiedUserType } from './useParties.ts';
 
 /**
@@ -65,12 +66,7 @@ const selectSILegacyParties = (parties: PartyFieldsFragment[]): SILegacyPartyInf
 };
 
 /* ── Shared query options (no fetch, just read from cache) ── */
-const partiesQueryOptions = {
-  queryKey: [QUERY_KEYS.PARTIES],
-  staleTime: Number.POSITIVE_INFINITY,
-  enabled: false,
-  queryFn: async () => [] as PartyFieldsFragment[],
-};
+const cachedPartiesQueryOptions = { ...partiesQueryOptions, enabled: false };
 
 const selectedPartiesQueryOptions = {
   queryKey: [QUERY_KEYS.SELECTED_PARTIES],
@@ -113,7 +109,7 @@ export const useSelectedProfile = (): ProfileType => {
  */
 export const usePartyGraph = (): PartyGraph => {
   const { data } = useQuery({
-    ...partiesQueryOptions,
+    ...cachedPartiesQueryOptions,
     select: buildPartyGraph,
   });
   return data ?? EMPTY_PARTY_GRAPH;
@@ -125,7 +121,7 @@ export const usePartyGraph = (): PartyGraph => {
  */
 export const useCurrentEndUser = (): PartyFieldsFragment | undefined => {
   const { data } = useQuery({
-    ...partiesQueryOptions,
+    ...cachedPartiesQueryOptions,
     select: selectCurrentEndUser,
   });
   return data;
@@ -138,20 +134,8 @@ export const useCurrentEndUser = (): PartyFieldsFragment | undefined => {
  */
 export const useSelfIdentifiedUserType = (): SelfIdentifiedUserType => {
   const { data = 'None' } = useQuery({
-    ...partiesQueryOptions,
+    ...cachedPartiesQueryOptions,
     select: selectSelfIdentifiedUserType,
-  });
-  return data;
-};
-
-/**
- * Returns whether the user has no parties besides themselves.
- * Subscribes only to a derived boolean, for callers that don't otherwise need useParties().
- */
-export const useHasOnlySelfParty = (): boolean => {
-  const { data = false } = useQuery({
-    ...partiesQueryOptions,
-    select: hasOnlySelfParty,
   });
   return data;
 };
@@ -163,7 +147,7 @@ export const useHasOnlySelfParty = (): boolean => {
  */
 export const useSILegacyParties = (): SILegacyPartyInfo[] => {
   const { data = EMPTY_SI_LEGACY_PARTIES } = useQuery({
-    ...partiesQueryOptions,
+    ...cachedPartiesQueryOptions,
     select: selectSILegacyParties,
   });
   return data;
@@ -171,7 +155,7 @@ export const useSILegacyParties = (): SILegacyPartyInfo[] => {
 
 export const usePartyCountBuckets = (): UserContext | undefined => {
   const { data } = useQuery({
-    ...partiesQueryOptions,
+    ...cachedPartiesQueryOptions,
     select: getUserContext,
   });
   return data;
@@ -194,7 +178,7 @@ const selectPartyCount = (parties: PartyFieldsFragment[]): number => countPartie
 
 export const usePartyCount = (): number => {
   const { data = 0 } = useQuery({
-    ...partiesQueryOptions,
+    ...cachedPartiesQueryOptions,
     select: selectPartyCount,
   });
   return data;

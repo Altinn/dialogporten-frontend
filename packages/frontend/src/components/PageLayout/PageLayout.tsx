@@ -20,6 +20,7 @@ import { Link, type LinkProps, Outlet, useLocation, useSearchParams } from 'reac
 import { trackExternalLinkClick } from '../../analytics/externalLinkClick.ts';
 import { navigationViaState } from '../../analytics/navigationVia.ts';
 import { useCurrentEndUser, useSelectedProfile } from '../../api/hooks/usePartiesSelectors.ts';
+import { useDialogportenOutageMonitor } from '../../api/outage/useDialogportenOutage.ts';
 import { getFrontPageLink } from '../../auth/url.ts';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 import { useFeatureFlag } from '../../featureFlags';
@@ -27,6 +28,7 @@ import { getSearchStringFromQueryParams, type PartyGroup } from '../../pages/Inb
 import { useProfile } from '../../pages/Profile/useProfile.tsx';
 import { PageRoutes } from '../../pages/routes.ts';
 import { useGlobalState } from '../../useGlobalState.ts';
+import { DialogportenOutageFallback } from '../DialogportenOutage/DialogportenOutageFallback.tsx';
 import { useAuth } from '../Login/AuthContext.tsx';
 import { useFooter } from './Footer/useFooter.ts';
 import { getPageRouteTitle } from './pageRouteToTitle.ts';
@@ -51,6 +53,8 @@ export const PageLayout: React.FC = () => {
   const [selectedGroup] = useGlobalState<PartyGroup | null>(QUERY_KEYS.SELECTED_GROUP, null);
   const [selectedParties] = useGlobalState<PartyFieldsFragment[]>(QUERY_KEYS.SELECTED_PARTIES, []);
   const [isErrorState] = useGlobalState<boolean>(QUERY_KEYS.ERROR_STATE, false);
+  const isOutageFallbackEnabled = useFeatureFlag<boolean>('global.enableOutageFallback');
+  const outage = useDialogportenOutageMonitor(isOutageFallbackEnabled);
   const { headerProps, sidebarMenu } = useHeaderConfig();
   const footer: FooterProps = useFooter();
   const { state, pathname } = useLocation();
@@ -161,7 +165,7 @@ export const PageLayout: React.FC = () => {
         }
       }
 
-      if (isDialogDetails) {
+      if (isDialogDetails && docTitle) {
         steps.push({
           label: docTitle,
           as: (props) => (
@@ -212,7 +216,7 @@ export const PageLayout: React.FC = () => {
     sidebar: {
       sticky: true,
       menu: sidebarMenu,
-      hidden: isErrorState || bulkMode,
+      hidden: isErrorState || bulkMode || outage !== null,
     },
     breadcrumbs: {
       ariaLabel: t('breadcrumbs.aria_label'),
@@ -230,7 +234,7 @@ export const PageLayout: React.FC = () => {
   return (
     <Layout {...layoutProps}>
       {isSkyraEnabled && <SkyraSurvey consent={consent.statistics} />}
-      <Outlet />
+      {outage ? <DialogportenOutageFallback kind={outage.kind} /> : <Outlet />}
       <Snackbar />
     </Layout>
   );

@@ -6,6 +6,7 @@ import {
   type UseInfiniteQueryResult,
   useInfiniteQuery,
 } from '@tanstack/react-query';
+import { useDialogportenOutage } from '../api/outage/useDialogportenOutage.ts';
 import { useAuth } from '../components/Login/AuthContext.tsx';
 
 export function useAuthenticatedInfiniteQuery<
@@ -18,9 +19,11 @@ export function useAuthenticatedInfiniteQuery<
   options: UseInfiniteQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
 ): UseInfiniteQueryResult<TData, TError> {
   const { isAuthenticated } = useAuth();
+  const outage = useDialogportenOutage();
 
   return useInfiniteQuery({
     ...options,
-    enabled: isAuthenticated && (options.enabled ?? true),
+    meta: { ...options.meta, pauseDuringOutage: true },
+    enabled: isAuthenticated && !outage && (options.enabled ?? true),
   });
 }

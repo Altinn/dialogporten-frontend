@@ -5,6 +5,7 @@ import type {
   SavedSearchesFieldsFragment,
   ServiceResource,
 } from 'bff-types-generated';
+import type { DialogportenErrorDetails } from '../api/outage/dialogportenOutage.ts';
 import { dialogs as mockedDialogs } from './data/base/dialogs.ts';
 import { features as mockedFeatures } from './data/base/features.ts';
 import type { MockDialog } from './data/base/mockDialog.ts';
@@ -15,7 +16,7 @@ import { services as mockedServices } from './data/base/services.ts';
 
 const findDataById = async <T>(
   url: string,
-  type: 'profile' | 'parties' | 'dialogs' | 'features' | 'searches' | 'services',
+  type: 'profile' | 'parties' | 'dialogs' | 'features' | 'searches' | 'services' | 'outage',
   defaultData: T,
 ): Promise<T> => {
   const urlParams = new URLSearchParams(url);
@@ -35,6 +36,7 @@ const findDialogsById = (url: string) => findDataById<MockDialog[]>(url, 'dialog
 const findSavedSearchesById = (url: string) =>
   findDataById<SavedSearchesFieldsFragment[]>(url, 'searches', mockedSearches);
 const findServicesById = (url: string) => findDataById<ServiceResource[]>(url, 'services', mockedServices);
+const findOutageById = (url: string) => findDataById<DialogportenErrorDetails | null>(url, 'outage', null);
 
 export const getMockedData = async (
   url: string,
@@ -46,6 +48,7 @@ export const getMockedData = async (
   organizations: OrganizationFieldsFragment[];
   features: Record<string, boolean>;
   services: ServiceResource[];
+  outage: DialogportenErrorDetails | null;
 }> => {
   const profile = await findProfileById(url);
   const features = await findFeaturesById(url);
@@ -53,7 +56,8 @@ export const getMockedData = async (
   const dialogs = await findDialogsById(url);
   const savedSearches = await findSavedSearchesById(url);
   const services = await findServicesById(url);
+  const outage = await findOutageById(url);
   const { organizations } = await import('./data/base/organizations.ts');
 
-  return { profile, dialogs, parties, savedSearches, organizations, features, services };
+  return { profile, dialogs, parties, savedSearches, organizations, features, services, outage };
 };

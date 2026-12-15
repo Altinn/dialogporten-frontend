@@ -57,7 +57,10 @@ test('shows the signed-in user after parties retries and restores account switch
   const accountButton = header.getByRole('button', { name: 'Bytt aktør: Test Testesen', exact: true });
   await expect(accountButton).toBeVisible();
   expect(outage.getPartiesRequests()).toBe(3);
-  await expect(page.getByText('Fant ingen aktører')).toBeVisible();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('Innboksen er ikke tilgjengelig akkurat nå');
+  await expect(main.getByRole('link', { name: 'Se driftsmeldinger' })).toBeVisible();
+  await expect(page.getByTestId('inbox-toolbar')).toHaveCount(0);
 
   await accountButton.click();
   const accountMenu = page.getByRole('dialog', { name: 'Hvem vil du bruke Altinn på vegne av?' });
@@ -78,7 +81,8 @@ test('shows the signed-in user after parties retries and restores account switch
   await page.keyboard.press('Escape');
 
   await outage.recover();
-  await expect(page.getByText('Fant ingen aktører')).toHaveCount(0);
+  await expect(page.getByTestId('inbox-toolbar')).toBeVisible();
+  await expect(main.getByText('Innboksen er ikke tilgjengelig akkurat nå')).toHaveCount(0);
   await expect(accountButton).toBeVisible();
   await accountButton.click();
   await expect(accountMenu.getByText('Firma AS', { exact: true })).toBeVisible();
@@ -100,7 +104,9 @@ test('shows the ID-porten login email during a parties outage and allows switchi
   await expect(globalMenu.getByText('Logget inn som test.testesen@digdir.no')).toBeVisible();
   await globalMenu.getByLabel('Språk/language').click();
   await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.getByText('No parties found')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText(
+    'The inbox is not available right now',
+  );
   await expect(header.getByRole('button', { name: /^Change account: test\.testesen@digdir\.no$/i })).toBeVisible();
 });
 

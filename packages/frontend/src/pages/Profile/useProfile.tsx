@@ -41,6 +41,7 @@ export const useProfile = (): UseProfileOutput => {
     staleTime: 10 * 1000 * 30,
     queryFn: () => profile(),
     refetchOnWindowFocus: false,
+    meta: { pauseDuringOutage: false },
   });
 
   const { i18n } = useTranslation();
