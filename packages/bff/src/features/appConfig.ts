@@ -1,11 +1,9 @@
 import { clearInterval, setInterval } from 'node:timers';
 import { logger } from '@altinn/dialogporten-node-logger';
 import { type AzureAppConfiguration, load } from '@azure/app-configuration-provider';
-import { DefaultAzureCredential } from '@azure/identity';
 
 export interface AppConfigSettings {
-  appConfigEndpoint?: string;
-  appConfigConnectionString?: string;
+  appConfigConnectionString: string;
 }
 
 type AppConfigOptions = Parameters<typeof load>[2];
@@ -15,23 +13,6 @@ type AppConfigOptions = Parameters<typeof load>[2];
 const startupTimeoutInMs = 5_000;
 const loadRetryIntervalInMs = 60_000;
 const logEveryNthFailure = 10;
-
-export const isAppConfigConfigured = ({ appConfigEndpoint, appConfigConnectionString }: AppConfigSettings): boolean =>
-  Boolean(appConfigEndpoint || appConfigConnectionString);
-
-export const loadAppConfig = (
-  { appConfigEndpoint, appConfigConnectionString }: AppConfigSettings,
-  options: AppConfigOptions,
-): ReturnType<typeof load> => {
-  const loadOptions = { ...options, startupOptions: { timeoutInMs: startupTimeoutInMs } };
-  if (appConfigEndpoint) {
-    return load(appConfigEndpoint, new DefaultAzureCredential(), loadOptions);
-  }
-  if (appConfigConnectionString) {
-    return load(appConfigConnectionString, loadOptions);
-  }
-  throw new Error('Azure App Configuration is not configured');
-};
 
 export const createFailureLog = (failureMessage: string, recoveryMessage: string) => {
   let failures = 0;
@@ -52,12 +33,12 @@ export const createFailureLog = (failureMessage: string, recoveryMessage: string
 };
 
 export const startAppConfig = async (
-  settings: AppConfigSettings,
+  { appConfigConnectionString }: AppConfigSettings,
   options: AppConfigOptions,
   name: string,
   onLoaded: (appConfig: AzureAppConfiguration) => void,
 ): Promise<() => void> => {
-  if (!isAppConfigConfigured(settings)) {
+  if (!appConfigConnectionString) {
     logger.info(`Azure App Configuration is not configured, serving default ${name}`);
     return () => {};
   }
@@ -72,7 +53,10 @@ export const startAppConfig = async (
   const attempt = async (): Promise<boolean> => {
     let appConfig: AzureAppConfiguration;
     try {
-      appConfig = await loadAppConfig(settings, options);
+      appConfig = await load(appConfigConnectionString, {
+        ...options,
+        startupOptions: { timeoutInMs: startupTimeoutInMs },
+      });
     } catch (err) {
       loadLog.failed(err);
       return false;

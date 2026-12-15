@@ -6,12 +6,6 @@ const { load } = vi.hoisted(() => ({ load: vi.fn() }));
 
 vi.mock('@azure/app-configuration-provider', () => ({ load }));
 
-vi.mock('@azure/identity', () => ({
-  DefaultAzureCredential: vi.fn(function DefaultAzureCredential() {
-    return {};
-  }),
-}));
-
 vi.mock('@altinn/dialogporten-node-logger', () => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
@@ -127,17 +121,6 @@ describe('GET /api/alert-banner', () => {
     load.mockRejectedValue(new Error('unreachable'));
     const instance = await startServer();
 
-    expect(await getAlertBanner(instance)).toEqual({});
-  });
-
-  it('returns an empty result when the initial load through the endpoint fails', async () => {
-    load.mockRejectedValue(new Error('Failed to load.'));
-    const instance = Fastify();
-    server = instance;
-    await instance.register(alertBannerApi, { appConfigEndpoint: 'https://example.azconfig.io' });
-    await instance.ready();
-
-    expect(load).toHaveBeenCalledWith('https://example.azconfig.io', {}, expect.anything());
     expect(await getAlertBanner(instance)).toEqual({});
   });
 });

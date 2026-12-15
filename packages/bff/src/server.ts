@@ -29,7 +29,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const errorTemplate = readFileSync(join(__dirname, 'templates', 'error.html'), 'utf-8');
 
-const { version, port, host, redisConnectionString, appConfigConnectionString, appConfigEndpoint } = config;
+const { version, port, host, redisConnectionString, appConfigConnectionString } = config;
 
 const startServer = async (): Promise<void> => {
   const { secret, enableGraphiql } = config;
@@ -102,11 +102,9 @@ const startServer = async (): Promise<void> => {
   server.register(userApi);
   server.register(featureApi, {
     appConfigConnectionString,
-    appConfigEndpoint,
   });
   server.register(alertBannerApi, {
     appConfigConnectionString,
-    appConfigEndpoint,
   });
   server.register(graphqlApi);
 

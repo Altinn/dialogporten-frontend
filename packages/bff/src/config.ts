@@ -25,7 +25,6 @@ const envVariables = z.object({
     .or(z.literal('').transform(() => 'http/protobuf')),
   OTEL_TRACES_SAMPLER_ARG: z.coerce.number().min(0).max(1).default(1),
   APP_CONFIG_CONNECTION_STRING: z.string().default(''),
-  APP_CONFIG_ENDPOINT: z.string().default(''),
   PORT: z.coerce.number().default(3000),
   OIDC_PLATFORM_URL: z.string().default('platform.at23.altinn.cloud/authentication/api/v1/openid'),
   HOSTNAME: z.string().default('http://localhost'),
@@ -97,7 +96,6 @@ const config = {
   enableGraphiql: env.ENABLE_GRAPHIQL,
   enableInitSessionEndpoint: env.ENABLE_INIT_SESSION_ENDPOINT,
   appConfigConnectionString: env.APP_CONFIG_CONNECTION_STRING,
-  appConfigEndpoint: env.APP_CONFIG_ENDPOINT,
   authContextCookieDomain: env.AUTH_CONTEXT_COOKIE_DOMAIN,
   environment: env.ENVIRONMENT,
   personUrnEncKeys: env.PERSON_URN_ENC_KEYS.split(',')

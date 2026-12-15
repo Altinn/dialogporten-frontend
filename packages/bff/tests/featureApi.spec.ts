@@ -26,12 +26,6 @@ vi.mock('node:timers', () => ({ setInterval: vi.fn(), clearInterval: vi.fn() }))
 
 vi.mock('@azure/app-configuration-provider', () => ({ load: loadMock }));
 
-vi.mock('@azure/identity', () => ({
-  DefaultAzureCredential: vi.fn(function DefaultAzureCredential() {
-    return {};
-  }),
-}));
-
 vi.mock('@microsoft/feature-management', () => ({
   ConfigurationMapFeatureFlagProvider: vi.fn(function ConfigurationMapFeatureFlagProvider() {
     return {
@@ -43,14 +37,16 @@ vi.mock('@microsoft/feature-management', () => ({
   }),
 }));
 
+const connectionString = 'Endpoint=https://example.azconfig.io;Id=test;Secret=test';
+
 describe('/api/features', () => {
   let server: FastifyInstance;
 
   const defaults = Object.fromEntries(definitions.map((def) => [def.key, def.default]));
 
-  const start = async (appConfigConnectionString: string, appConfigEndpoint = '') => {
+  const start = async (appConfigConnectionString: string) => {
     server = Fastify();
-    await server.register(featureApi, { appConfigConnectionString, appConfigEndpoint });
+    await server.register(featureApi, { appConfigConnectionString });
     const response = await server.inject({ method: 'GET', url: '/api/features' });
     expect(response.statusCode).toBe(200);
     return response.json();
@@ -71,7 +67,7 @@ describe('/api/features', () => {
   it('returns the defaults when the initial load fails', async () => {
     loadMock.mockRejectedValue(new Error('Failed to load.'));
 
-    const body = await start('', 'https://example.azconfig.io');
+    const body = await start(connectionString);
 
     expect(loadMock).toHaveBeenCalledTimes(1);
     expect(body).toEqual(defaults);
@@ -84,7 +80,7 @@ describe('/api/features', () => {
     isEnabledMock.mockImplementation(async (key: string) => azureFlags[key] ?? false);
     vi.mocked(setInterval).mockReturnValueOnce('retry-timer' as unknown as ReturnType<typeof setInterval>);
 
-    expect(await start('', 'https://example.azconfig.io')).toEqual(defaults);
+    expect(await start(connectionString)).toEqual(defaults);
 
     const [retryTick, retryInterval] = vi.mocked(setInterval).mock.calls[0];
     expect(retryInterval).toBe(60_000);
@@ -100,7 +96,7 @@ describe('/api/features', () => {
     loadMock.mockRejectedValue(new Error('Failed to load.'));
     vi.mocked(setInterval).mockReturnValueOnce('retry-timer' as unknown as ReturnType<typeof setInterval>);
 
-    await start('', 'https://example.azconfig.io');
+    await start(connectionString);
     await server.close();
 
     expect(clearInterval).toHaveBeenCalledWith('retry-timer');
@@ -112,7 +108,7 @@ describe('/api/features', () => {
       .mockRejectedValueOnce(new Error('Failed to load.'))
       .mockReturnValueOnce(new Promise((resolve) => (resolveLoad = resolve)));
 
-    await start('', 'https://example.azconfig.io');
+    await start(connectionString);
     const [retryTick] = vi.mocked(setInterval).mock.calls[0];
     const retry = (retryTick as () => Promise<void>)();
     await server.close();
@@ -129,7 +125,7 @@ describe('/api/features', () => {
     loadMock.mockResolvedValue({ get: (key: string) => azureValues[key], refresh });
     isEnabledMock.mockImplementation(async (key: string) => azureFlags[key] ?? false);
 
-    await start('', 'https://example.azconfig.io');
+    await start(connectionString);
     const [refreshTick] = vi.mocked(setInterval).mock.calls[0];
     (refreshTick as () => void)();
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -142,7 +138,7 @@ describe('/api/features', () => {
     loadMock.mockResolvedValue({ get: (key: string) => azureValues[key], refresh: vi.fn() });
     isEnabledMock.mockImplementation(async (key: string) => azureFlags[key] ?? false);
 
-    await start('Endpoint=https://example.azconfig.io');
+    await start(connectionString);
 
     const options = loadMock.mock.calls[0][1];
     expect(options.featureFlagOptions.selectors).toEqual([
@@ -159,7 +155,7 @@ describe('/api/features', () => {
     loadMock.mockResolvedValue({ get: (key: string) => azureValues[key], refresh: vi.fn() });
     isEnabledMock.mockImplementation(async (key: string) => azureFlags[key] ?? false);
 
-    const body = await start('Endpoint=https://example.azconfig.io');
+    const body = await start(connectionString);
 
     expect(body).toEqual({
       'test.enabledInAzure': true,
