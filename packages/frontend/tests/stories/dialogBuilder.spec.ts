@@ -276,6 +276,28 @@ test.describe('Dialog builder', () => {
     await expect(activityLog).not.toContainText('Kari Nordmann');
   });
 
+  test('adds and removes an opened activity from the transmission', async ({ page }) => {
+    await openFilledBuilder(page);
+    await openDetails(page, /^Forsendelser/);
+    await openDetails(page, /^Forsendelse 1/);
+    const openedSwitch = page.getByRole('switch', { name: 'Brukeren har åpnet forsendelsen' });
+
+    await openedSwitch.click();
+    await expect(getDetails(page, /^Aktiviteter 3\s*$/)).toBeVisible();
+    await expect(getOutput(page)).toContainText('"type": "TransmissionOpened"');
+
+    await openedSwitch.click();
+    await expect(getDetails(page, /^Aktiviteter 2\s*$/)).toBeVisible();
+    await expect(getOutput(page)).not.toContainText('TransmissionOpened');
+
+    await openedSwitch.click();
+    await expect(getOutput(page).getByText('Ingen feil funnet')).toBeVisible();
+    await getPreviewButton(page).click();
+
+    await page.locator('a, button').filter({ hasText: 'Aktivitetslogg' }).first().click();
+    await expect(page.getByRole('dialog')).toContainText('Kari Nordmann');
+  });
+
   test('shows where navigational actions are added', async ({ page }) => {
     await page.goto(builderURL);
     await openDetails(page, /^Forsendelser og navigasjonshandlinger/);

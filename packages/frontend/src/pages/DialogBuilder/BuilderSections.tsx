@@ -718,6 +718,34 @@ const getTransmissionTitle = ({ content, attachments, navigationalActions }: Tra
   return counts ? withDetail(title, counts) : title;
 };
 
+interface OpenedSwitchProps {
+  transmissionId: string;
+  activities: Activity[];
+  onChange: (activities: Activity[]) => void;
+}
+
+const OpenedSwitch = ({ transmissionId, activities, onChange }: OpenedSwitchProps) => {
+  const otherActivities = activities.filter(
+    (activity) => activity.type !== 'TransmissionOpened' || activity.transmissionId !== transmissionId,
+  );
+  const isOpened = otherActivities.length < activities.length;
+  const openedActivity: Activity = {
+    type: 'TransmissionOpened',
+    performedBy: { actorType: 'PartyRepresentative', actorName: 'Kari Nordmann' },
+    transmissionId,
+  };
+  const setOpened = (opened: boolean) => onChange(opened ? [...otherActivities, openedActivity] : otherActivities);
+
+  return (
+    <Switch
+      label="Brukeren har åpnet forsendelsen (legger til ny aktivitet)"
+      size="sm"
+      checked={isOpened}
+      onChange={(event: ChangeEvent<HTMLInputElement>) => setOpened(event.target.checked)}
+    />
+  );
+};
+
 export const TransmissionsSection = ({ dialog, languages, errors, onChange }: DialogSectionProps) => (
   <Section
     title="Forsendelser og navigasjonshandlinger"
@@ -786,6 +814,13 @@ export const TransmissionsSection = ({ dialog, languages, errors, onChange }: Di
                 })
               }
             />
+            {transmission.id && (
+              <OpenedSwitch
+                transmissionId={transmission.id}
+                activities={dialog.activities ?? []}
+                onChange={(activities) => onChange({ ...dialog, activities })}
+              />
+            )}
             <AuthorizationFields
               path={`${itemPath}.authorizationContext`}
               context={transmission.authorizationContext}

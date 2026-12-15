@@ -26,6 +26,8 @@ Open `/dialog-builder`. There is no menu entry.
 
 A `TransmissionOpened` activity has the field **Forsendelse**, which lists the dialog's transmissions. Dialogporten only accepts `transmissionId` on this activity type, and requires it there. Transmissions added in the builder get a UUIDv7 `id`, which Dialogporten requires when the service owner sets the id. A pasted transmission without an `id` is not listed until you give it one.
 
+The switch **Brukeren har åpnet forsendelsen (legger til ny aktivitet)** on a transmission is a shortcut: it adds a `TransmissionOpened` activity for that transmission, performed by *Kari Nordmann*, and removes it again. It is on whenever such an activity exists, so it also matches pasted JSON.
+
 ## Differences from a real dialog
 
 - **Actions:** GET actions work as links. All other actions turn into links that do nothing, so nothing is ever sent.

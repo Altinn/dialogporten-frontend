@@ -312,7 +312,7 @@ const checkDialogRules = (dialog: PreviewDialog): ValidationIssue[] => {
 
   dialog.activities?.forEach(({ transmissionId, type, description }, index) => {
     if (type === 'TransmissionOpened' && !transmissionId) {
-      issues.push({ path: `activities.${index}.transmissionId`, message: REQUIRED_MESSAGE });
+      issues.push({ path: `activities.${index}.transmissionId`, message: 'Velg en forsendelse.' });
     }
     if (transmissionId && type !== 'TransmissionOpened') {
       issues.push({

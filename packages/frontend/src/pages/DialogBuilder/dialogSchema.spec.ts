@@ -127,7 +127,7 @@ describe('validateCreateDialog', () => {
       ...validDialog,
       activities: [{ type: 'TransmissionOpened', performedBy: { actorType: 'ServiceOwner' } }],
     });
-    expect(errors).toEqual([{ path: 'activities.0.transmissionId', message: 'Må fylles ut.' }]);
+    expect(errors).toEqual([{ path: 'activities.0.transmissionId', message: 'Velg en forsendelse.' }]);
   });
 
   it('only allows a transmission on TransmissionOpened activities', () => {
