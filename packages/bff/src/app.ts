@@ -1,8 +1,7 @@
 #!/usr/bin/env -S node --import @swc-node/register/esm-register
 import 'reflect-metadata';
-import { logger } from '@altinn/dialogporten-node-logger';
 import config from './config.ts';
-import { registerCrashHandlers } from './crashHandlers.ts';
+import { exitAfterCrash, registerCrashHandlers } from './crashHandlers.ts';
 import './instrumentation.ts';
 
 registerCrashHandlers();
@@ -18,5 +17,5 @@ try {
     await startServer();
   }
 } catch (error) {
-  logger.error(error);
+  exitAfterCrash(config.migrationRun ? 'Migration failed to start' : 'Server failed to start', error);
 }
