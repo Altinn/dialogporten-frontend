@@ -1,9 +1,10 @@
 import { setInterval } from 'node:timers';
 import { logger } from '@altinn/dialogporten-node-logger';
-import { load } from '@azure/app-configuration-provider';
+import type { load } from '@azure/app-configuration-provider';
 import { ConfigurationMapFeatureFlagProvider, FeatureManager } from '@microsoft/feature-management';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
+import { type AppConfigSettings, isAppConfigConfigured, loadAppConfig } from './appConfig.ts';
 import { type FeatureFlagDefinition, type FeatureFlagValue, featureFlagDefinitions } from './featureFlagDefinitions.ts';
 
 const definitions: readonly FeatureFlagDefinition[] = featureFlagDefinitions;
@@ -15,14 +16,14 @@ const defaultValues: Record<string, FeatureFlagValue> = Object.fromEntries(
 );
 
 /* Fore more details, cf. https://learn.microsoft.com/en-us/azure/azure-app-configuration/quickstart-feature-flag-javascript?tabs=entra-id */
-const plugin: FastifyPluginAsync<{ appConfigConnectionString: string }> = async (fastify, opts) => {
+const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
   let featureProvider: ConfigurationMapFeatureFlagProvider | undefined;
   let featureManager: FeatureManager | undefined;
   let appConfig: Awaited<ReturnType<typeof load>> | undefined;
 
   try {
-    if (opts.appConfigConnectionString) {
-      appConfig = await load(opts.appConfigConnectionString, {
+    if (isAppConfigConfigured(opts)) {
+      appConfig = await loadAppConfig(opts, {
         featureFlagOptions: {
           enabled: true,
           refresh: {

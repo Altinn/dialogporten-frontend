@@ -99,7 +99,8 @@ To add a variable, add it to the zod schema and the `config` object in `config.t
 
 | Variable | Purpose |
 | --- | --- |
-| `APP_CONFIG_CONNECTION_STRING` | Azure App Configuration for feature flags and the alert banner. Empty means defaults are used |
+| `APP_CONFIG_ENDPOINT` | Azure App Configuration endpoint for feature flags and the alert banner, read with the workload identity (`DefaultAzureCredential`). Used on DIS; takes precedence over the connection string |
+| `APP_CONFIG_CONNECTION_STRING` | Azure App Configuration connection string, used when `APP_CONFIG_ENDPOINT` is empty (Container Apps). Both empty means defaults are used |
 | `ENABLE_GRAPHIQL` | Enables GraphiQL at `/api/graphiql` (default `true`, `false` in prod) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_TRACES_SAMPLER_ARG` | OpenTelemetry. Enabled when the endpoint is set (see [Instrumentation](../instrumentation/)) |
 

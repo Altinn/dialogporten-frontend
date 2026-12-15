@@ -1,8 +1,9 @@
 import { clearInterval, setInterval } from 'node:timers';
 import { logger } from '@altinn/dialogporten-node-logger';
-import { load } from '@azure/app-configuration-provider';
+import type { load } from '@azure/app-configuration-provider';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
+import { type AppConfigSettings, isAppConfigConfigured, loadAppConfig } from './appConfig.ts';
 
 interface AlertBannerLink {
   url?: string;
@@ -97,12 +98,12 @@ function readAlertBannerContent(appConfig: Awaited<ReturnType<typeof load>>): Al
   return result;
 }
 
-const plugin: FastifyPluginAsync<{ appConfigConnectionString: string }> = async (fastify, opts) => {
+const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
   let alertBannerContent: AlertBannerResponse | undefined;
 
   try {
-    if (opts.appConfigConnectionString) {
-      const appConfig = await load(opts.appConfigConnectionString, {
+    if (isAppConfigConfigured(opts)) {
+      const appConfig = await loadAppConfig(opts, {
         selectors: [{ keyFilter: 'alertBanner.content.*' }],
         refreshOptions: {
           enabled: true,
