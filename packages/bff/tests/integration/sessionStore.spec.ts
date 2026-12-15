@@ -174,7 +174,7 @@ describe.each([
     const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
 
     expect(response.json()).toEqual({ pid: 'test-pid' });
-    expect(await redis.ttl(sessionKey(sessionId))).toBeGreaterThan(0);
+    expect(await redis.ttl(sessionKey(sessionId, redis.isCluster))).toBeGreaterThan(0);
   });
 
   it('persists changes to an existing session', async () => {
@@ -183,7 +183,7 @@ describe.each([
     const response = await server.inject({ method: 'POST', url: '/locale', cookies });
 
     expect(response.statusCode).toBe(200);
-    const storedSession = JSON.parse((await redis.get(sessionKey(sessionId)))!);
+    const storedSession = JSON.parse((await redis.get(sessionKey(sessionId, redis.isCluster)))!);
     expect(storedSession).toMatchObject({ pid: 'test-pid', locale: 'nn' });
   });
 
@@ -196,7 +196,7 @@ describe.each([
 
     const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
     expect(response.json()).toEqual({ pid: null });
-    expect(await redis.exists(sessionKey(sessionId))).toBe(0);
+    expect(await redis.exists(sessionKey(sessionId, redis.isCluster))).toBe(0);
   });
 
   it('does not let a request that was in flight during front-channel logout bring the session back', async () => {
@@ -208,7 +208,7 @@ describe.each([
 
     const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
     expect(response.json()).toEqual({ pid: null });
-    expect(await redis.exists(sessionKey(sessionId))).toBe(0);
+    expect(await redis.exists(sessionKey(sessionId, redis.isCluster))).toBe(0);
   });
 
   it.each(['logout', 'front-channel logout'])(
@@ -216,7 +216,7 @@ describe.each([
     async (logoutType) => {
       const { sessionId, cookies } = await login();
       await redis.set(
-        sessionKey(sessionId),
+        sessionKey(sessionId, redis.isCluster),
         JSON.stringify({ cookie: { secure: false, httpOnly: true }, pid: 'test-pid' }),
         'EX',
         60,
@@ -228,13 +228,13 @@ describe.each([
       } else {
         await destroySession(sessionId);
       }
-      expect(await redis.expire(revokedSessionKey(sessionId), 0)).toBe(1);
-      expect(await redis.exists(revokedSessionKey(sessionId))).toBe(0);
+      expect(await redis.expire(revokedSessionKey(sessionId, redis.isCluster), 0)).toBe(1);
+      expect(await redis.exists(revokedSessionKey(sessionId, redis.isCluster))).toBe(0);
       await finishSlowRequest();
 
       const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
       expect(response.json()).toEqual({ pid: null });
-      expect(await redis.exists(sessionKey(sessionId))).toBe(0);
+      expect(await redis.exists(sessionKey(sessionId, redis.isCluster))).toBe(0);
     },
   );
 
@@ -243,20 +243,20 @@ describe.each([
     const session = { cookie: {}, pid: 'test-pid' } as Session;
     await saveSession(sessionId, session);
     await destroySession(sessionId);
-    await redis.expire(revokedSessionKey(sessionId), 0);
+    await redis.expire(revokedSessionKey(sessionId, redis.isCluster), 0);
 
     await saveSession(sessionId, session);
 
-    expect(await redis.exists(sessionKey(sessionId))).toBe(0);
+    expect(await redis.exists(sessionKey(sessionId, redis.isCluster))).toBe(0);
   });
 
   it('rejects a new session that would overwrite an existing session ID', async () => {
     const { sessionId } = await login();
-    const original = await redis.get(sessionKey(sessionId));
+    const original = await redis.get(sessionKey(sessionId, redis.isCluster));
 
     await expect(saveSession(sessionId, { cookie: {}, pid: 'another-pid' } as Session)).rejects.toThrow();
 
-    expect(await redis.get(sessionKey(sessionId))).toBe(original);
+    expect(await redis.get(sessionKey(sessionId, redis.isCluster))).toBe(original);
   });
 
   it('expires the revocation marker after a short while', async () => {
@@ -264,7 +264,7 @@ describe.each([
 
     await server.inject({ method: 'GET', url: '/logout', cookies });
 
-    const ttl = await redis.ttl(revokedSessionKey(sessionId));
+    const ttl = await redis.ttl(revokedSessionKey(sessionId, redis.isCluster));
     expect(ttl).toBeGreaterThan(0);
     expect(ttl).toBeLessThanOrEqual(revokedSessionTtlSeconds);
   });

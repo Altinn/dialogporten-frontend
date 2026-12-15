@@ -233,7 +233,7 @@ const plugin: FastifyPluginAsync = async (fastify) => {
         .replace(base64PaddingRE, '');
 
       const cookie = `arbeidsflate=${sessionId}.${signature}`;
-      const key = sessionKey(sessionId);
+      const key = sessionKey(sessionId, redisClient.isCluster);
       await redisClient.set(key, JSON.stringify(session), 'EX', expiresInSeconds);
 
       return reply.status(200).send({ cookie, expires: expiresIn });

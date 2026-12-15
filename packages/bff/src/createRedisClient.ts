@@ -32,6 +32,8 @@ export const createRedisClient = (
 
   return new Cluster([{ host: clusterHost, port: clusterPort }], {
     enableAutoPipelining: true,
+    // Auto-pipelining routes a command by its first argument, which for EVAL is the script, not a key.
+    autoPipeliningIgnoredCommands: ['eval'],
     ...clusterOptions,
     redisOptions,
   });

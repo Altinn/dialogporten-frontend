@@ -42,6 +42,7 @@ describe('createRedisClient', () => {
     );
 
     expect(client).toBeInstanceOf(Cluster);
+    expect((client as Cluster).options).toMatchObject({ autoPipeliningIgnoredCommands: ['eval'] });
     expect((client as Cluster).options.redisOptions).toMatchObject({ username: 'app', enableReadyCheck: false });
   });
 
@@ -61,8 +62,13 @@ describe('createRedisClient', () => {
 });
 
 describe('session keys', () => {
-  it('puts the session and its revocation marker in the same cluster hash slot', () => {
-    expect(sessionKey('abc')).toBe('sess:{abc}');
-    expect(revokedSessionKey('abc')).toBe('sess-revoked:{abc}');
+  it('keeps the existing key names on a single Redis', () => {
+    expect(sessionKey('abc')).toBe('sess:abc');
+    expect(revokedSessionKey('abc')).toBe('sess-revoked:abc');
+  });
+
+  it('puts the session and its revocation marker in the same hash slot in a cluster', () => {
+    expect(sessionKey('abc', true)).toBe('sess:{abc}');
+    expect(revokedSessionKey('abc', true)).toBe('sess-revoked:{abc}');
   });
 });

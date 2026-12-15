@@ -8,6 +8,10 @@ redisClient.on('error', (err) => {
   logger.error(err, 'Redis Client Error');
 });
 
+redisClient.on('node error', (err, node) => {
+  logger.error(err, `Redis Cluster node error (${node})`);
+});
+
 redisClient.on('connect', () => {
   logger.info('Redis Client Connected');
 });
