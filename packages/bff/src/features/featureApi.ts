@@ -1,10 +1,10 @@
-import { setInterval } from 'node:timers';
+import { clearInterval, setInterval } from 'node:timers';
 import { logger } from '@altinn/dialogporten-node-logger';
 import type { load } from '@azure/app-configuration-provider';
 import { ConfigurationMapFeatureFlagProvider, FeatureManager } from '@microsoft/feature-management';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
-import { type AppConfigSettings, isAppConfigConfigured, loadAppConfig } from './appConfig.ts';
+import { type AppConfigSettings, startAppConfig } from './appConfig.ts';
 import { type FeatureFlagDefinition, type FeatureFlagValue, featureFlagDefinitions } from './featureFlagDefinitions.ts';
 
 const definitions: readonly FeatureFlagDefinition[] = featureFlagDefinitions;
@@ -20,39 +20,42 @@ const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
   let featureProvider: ConfigurationMapFeatureFlagProvider | undefined;
   let featureManager: FeatureManager | undefined;
   let appConfig: Awaited<ReturnType<typeof load>> | undefined;
+  let refreshTimer: ReturnType<typeof setInterval> | undefined;
 
-  try {
-    if (isAppConfigConfigured(opts)) {
-      appConfig = await loadAppConfig(opts, {
-        featureFlagOptions: {
-          enabled: true,
-          refresh: {
-            enabled: true,
-            refreshIntervalInMs: 10_000,
-          },
-          selectors: featureFlagKeys.map((key) => ({ keyFilter: key })),
-        },
-        selectors: appConfigKeys.map((key) => ({ keyFilter: key })),
-        refreshOptions: {
+  const stopLoading = await startAppConfig(
+    opts,
+    {
+      featureFlagOptions: {
+        enabled: true,
+        refresh: {
           enabled: true,
           refreshIntervalInMs: 10_000,
-          watchedSettings: appConfigKeys.map((key) => ({ key })),
         },
-      });
-
-      // Refresh to get the latest settings
-      setInterval(() => {
-        appConfig?.refresh().catch((err) => {
+        selectors: featureFlagKeys.map((key) => ({ keyFilter: key })),
+      },
+      selectors: appConfigKeys.map((key) => ({ keyFilter: key })),
+      refreshOptions: {
+        enabled: true,
+        refreshIntervalInMs: 10_000,
+        watchedSettings: appConfigKeys.map((key) => ({ key })),
+      },
+    },
+    'feature flags',
+    (loaded) => {
+      featureProvider = new ConfigurationMapFeatureFlagProvider(loaded);
+      featureManager = new FeatureManager(featureProvider);
+      appConfig = loaded;
+      refreshTimer = setInterval(() => {
+        loaded.refresh().catch((err) => {
           logger.warn({ err }, 'Failed to refresh feature flags from Azure App Configuration');
         });
       }, 10_000);
-
-      featureProvider = new ConfigurationMapFeatureFlagProvider(appConfig);
-      featureManager = new FeatureManager(featureProvider);
-    }
-  } catch (err) {
-    logger.error(err, 'Failed to initialize feature flag manager');
-  }
+    },
+  );
+  fastify.addHook('onClose', async () => {
+    stopLoading();
+    clearInterval(refreshTimer);
+  });
 
   fastify.get('/api/features', async (_request, reply) => {
     const result: Record<string, FeatureFlagValue> = { ...defaultValues };

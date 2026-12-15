@@ -1,4 +1,4 @@
-import { setInterval } from 'node:timers';
+import { clearInterval, setInterval } from 'node:timers';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import featureApi from '../src/features/featureApi.ts';
@@ -21,7 +21,7 @@ const { definitions, azureFlags, azureValues, loadMock, isEnabledMock } = vi.hoi
 
 vi.mock('../src/features/featureFlagDefinitions.ts', () => ({ featureFlagDefinitions: definitions }));
 
-vi.mock('node:timers', () => ({ setInterval: vi.fn() }));
+vi.mock('node:timers', () => ({ setInterval: vi.fn(), clearInterval: vi.fn() }));
 
 vi.mock('@azure/app-configuration-provider', () => ({ load: loadMock }));
 
@@ -74,6 +74,25 @@ describe('/api/features', () => {
 
     expect(loadMock).toHaveBeenCalledTimes(1);
     expect(body).toEqual(defaults);
+  });
+
+  it('retries a failed first load in the background and then serves the store values', async () => {
+    loadMock
+      .mockRejectedValueOnce(new Error('Failed to load.'))
+      .mockResolvedValue({ get: (key: string) => azureValues[key], refresh: vi.fn() });
+    isEnabledMock.mockImplementation(async (key: string) => azureFlags[key] ?? false);
+    vi.mocked(setInterval).mockReturnValueOnce('retry-timer' as unknown as ReturnType<typeof setInterval>);
+
+    expect(await start('', 'https://example.azconfig.io')).toEqual(defaults);
+
+    const [retryTick, retryInterval] = vi.mocked(setInterval).mock.calls[0];
+    expect(retryInterval).toBe(60_000);
+    await (retryTick as () => Promise<void>)();
+
+    expect(loadMock).toHaveBeenCalledTimes(2);
+    expect(clearInterval).toHaveBeenCalledWith('retry-timer');
+    const response = await server.inject({ method: 'GET', url: '/api/features' });
+    expect(response.json()).toMatchObject({ 'test.enabledInAzure': true, 'test.list': ['digdir', 'skd'] });
   });
 
   it('keeps serving when a scheduled refresh fails', async () => {

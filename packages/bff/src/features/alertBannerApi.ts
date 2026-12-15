@@ -3,7 +3,7 @@ import { logger } from '@altinn/dialogporten-node-logger';
 import type { load } from '@azure/app-configuration-provider';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
-import { type AppConfigSettings, isAppConfigConfigured, loadAppConfig } from './appConfig.ts';
+import { type AppConfigSettings, startAppConfig } from './appConfig.ts';
 
 interface AlertBannerLink {
   url?: string;
@@ -100,34 +100,34 @@ function readAlertBannerContent(appConfig: Awaited<ReturnType<typeof load>>): Al
 
 const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
   let alertBannerContent: AlertBannerResponse | undefined;
+  let refreshTimer: ReturnType<typeof setInterval> | undefined;
 
-  try {
-    if (isAppConfigConfigured(opts)) {
-      const appConfig = await loadAppConfig(opts, {
-        selectors: [{ keyFilter: 'alertBanner.content.*' }],
-        refreshOptions: {
-          enabled: true,
-          refreshIntervalInMs: 10_000,
-        },
-      });
-
+  const stopLoading = await startAppConfig(
+    opts,
+    {
+      selectors: [{ keyFilter: 'alertBanner.content.*' }],
+      refreshOptions: {
+        enabled: true,
+        refreshIntervalInMs: 10_000,
+      },
+    },
+    'alert banner content',
+    (appConfig) => {
       alertBannerContent = readAlertBannerContent(appConfig);
       appConfig.onRefresh(() => {
         alertBannerContent = readAlertBannerContent(appConfig);
       });
-
-      const refreshTimer = setInterval(() => {
+      refreshTimer = setInterval(() => {
         appConfig.refresh().catch((err) => {
           logger.warn({ err }, 'Failed to refresh alert banner content from Azure App Configuration');
         });
       }, 10_000);
-      fastify.addHook('onClose', async () => {
-        clearInterval(refreshTimer);
-      });
-    }
-  } catch (err) {
-    logger.error(err, 'Failed to load alert banner content from Azure App Configuration');
-  }
+    },
+  );
+  fastify.addHook('onClose', async () => {
+    stopLoading();
+    clearInterval(refreshTimer);
+  });
 
   fastify.get('/api/alert-banner', async (_request, reply) => {
     if (!alertBannerContent) {
