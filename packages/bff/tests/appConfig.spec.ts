@@ -17,6 +17,7 @@ vi.mock('@azure/identity', () => ({
 const endpoint = 'https://example.azconfig.io';
 const connectionString = 'Endpoint=https://legacy.azconfig.io;Id=id;Secret=secret';
 const options = { selectors: [{ keyFilter: 'alertBanner.content.*' }] };
+const loadOptions = { ...options, startupOptions: { timeoutInMs: 5_000 } };
 
 describe('appConfig', () => {
   afterEach(() => {
@@ -35,20 +36,20 @@ describe('appConfig', () => {
   it('uses the endpoint with a workload identity credential when the endpoint is set', async () => {
     await loadAppConfig({ appConfigEndpoint: endpoint, appConfigConnectionString: '' }, options);
 
-    expect(loadMock).toHaveBeenCalledWith(endpoint, credential, options);
+    expect(loadMock).toHaveBeenCalledWith(endpoint, credential, loadOptions);
   });
 
   it('prefers the endpoint over the connection string when both are set', async () => {
     await loadAppConfig({ appConfigEndpoint: endpoint, appConfigConnectionString: connectionString }, options);
 
     expect(loadMock).toHaveBeenCalledTimes(1);
-    expect(loadMock).toHaveBeenCalledWith(endpoint, credential, options);
+    expect(loadMock).toHaveBeenCalledWith(endpoint, credential, loadOptions);
   });
 
   it('uses the connection string when no endpoint is set', async () => {
     await loadAppConfig({ appConfigEndpoint: '', appConfigConnectionString: connectionString }, options);
 
-    expect(loadMock).toHaveBeenCalledWith(connectionString, options);
+    expect(loadMock).toHaveBeenCalledWith(connectionString, loadOptions);
   });
 
   it('throws when neither is set', () => {

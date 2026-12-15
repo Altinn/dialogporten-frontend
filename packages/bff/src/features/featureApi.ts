@@ -42,7 +42,9 @@ const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
 
       // Refresh to get the latest settings
       setInterval(() => {
-        appConfig?.refresh();
+        appConfig?.refresh().catch((err) => {
+          logger.warn({ err }, 'Failed to refresh feature flags from Azure App Configuration');
+        });
       }, 10_000);
 
       featureProvider = new ConfigurationMapFeatureFlagProvider(appConfig);

@@ -1,3 +1,4 @@
+import { setInterval } from 'node:timers';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import featureApi from '../src/features/featureApi.ts';
@@ -24,6 +25,12 @@ vi.mock('node:timers', () => ({ setInterval: vi.fn() }));
 
 vi.mock('@azure/app-configuration-provider', () => ({ load: loadMock }));
 
+vi.mock('@azure/identity', () => ({
+  DefaultAzureCredential: vi.fn(function DefaultAzureCredential() {
+    return {};
+  }),
+}));
+
 vi.mock('@microsoft/feature-management', () => ({
   ConfigurationMapFeatureFlagProvider: vi.fn(function ConfigurationMapFeatureFlagProvider() {
     return {
@@ -38,9 +45,11 @@ vi.mock('@microsoft/feature-management', () => ({
 describe('/api/features', () => {
   let server: FastifyInstance;
 
-  const start = async (appConfigConnectionString: string) => {
+  const defaults = Object.fromEntries(definitions.map((def) => [def.key, def.default]));
+
+  const start = async (appConfigConnectionString: string, appConfigEndpoint = '') => {
     server = Fastify();
-    await server.register(featureApi, { appConfigConnectionString });
+    await server.register(featureApi, { appConfigConnectionString, appConfigEndpoint });
     const response = await server.inject({ method: 'GET', url: '/api/features' });
     expect(response.statusCode).toBe(200);
     return response.json();
@@ -54,8 +63,31 @@ describe('/api/features', () => {
   it('returns the default of every definition when App Configuration is not configured', async () => {
     const body = await start('');
 
-    expect(body).toEqual(Object.fromEntries(definitions.map((def) => [def.key, def.default])));
+    expect(body).toEqual(defaults);
     expect(loadMock).not.toHaveBeenCalled();
+  });
+
+  it('returns the defaults when the initial load fails', async () => {
+    loadMock.mockRejectedValue(new Error('Failed to load.'));
+
+    const body = await start('', 'https://example.azconfig.io');
+
+    expect(loadMock).toHaveBeenCalledTimes(1);
+    expect(body).toEqual(defaults);
+  });
+
+  it('keeps serving when a scheduled refresh fails', async () => {
+    const refresh = vi.fn().mockRejectedValue(new Error('unreachable'));
+    loadMock.mockResolvedValue({ get: (key: string) => azureValues[key], refresh });
+    isEnabledMock.mockImplementation(async (key: string) => azureFlags[key] ?? false);
+
+    await start('', 'https://example.azconfig.io');
+    const [refreshTick] = vi.mocked(setInterval).mock.calls[0];
+    (refreshTick as () => void)();
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+
+    const response = await server.inject({ method: 'GET', url: '/api/features' });
+    expect(response.statusCode).toBe(200);
   });
 
   it('loads boolean definitions as feature flags and the rest as key-values', async () => {
