@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PageInfo } from './analytics.ts';
 
 const mockLoadAppInsights = vi.fn();
 const mockUnload = vi.fn();
@@ -255,18 +256,26 @@ describe('page view telemetry', () => {
     vi.unstubAllEnvs();
   });
 
-  it('sends the page title from the page context instead of the document title', async () => {
+  it('sends the page title from the page context instead of the document title, and how the user got there', async () => {
     document.title = 'Tax return 2025 - Altinn';
     const { Analytics, setAnalyticsEnabled } = await importAnalytics();
     const { setPageViewContext } = await import('./pageViewTitle.ts');
     setAnalyticsEnabled(true);
     setPageViewContext({ hasSearch: true, filterKeys: ['org'] });
 
-    Analytics.stopPageTracking({ url: 'https://app.localhost/', pathname: '/', search: '', hash: '', state: '' });
+    Analytics.stopPageTracking({
+      url: 'https://app.localhost/',
+      pathname: '/',
+      search: '',
+      hash: '',
+      state: '',
+      navigationVia: 'back_button',
+    });
 
     const [name, url, properties] = mockStopTrackPage.mock.calls[0];
     expect(name).toBe('Inbox');
     expect(properties).toHaveProperty('page.title', 'Inbox + Search + Filters: org');
+    expect(properties).toHaveProperty('navigation.via', 'back_button');
     expect(JSON.stringify([name, url, properties])).not.toContain('Tax return');
   });
 
@@ -276,12 +285,13 @@ describe('page view telemetry', () => {
     setAnalyticsEnabled(true);
     window.history.replaceState({}, '', '/inbox');
     setPageViewProperties({ 'inbox.dialogCountBucket': '6–20' });
-    const pageInfo = (pathname: string) => ({
+    const pageInfo = (pathname: string): PageInfo => ({
       url: `https://app.localhost${pathname}`,
       pathname,
       search: '',
       hash: '',
       state: '',
+      navigationVia: 'link',
     });
 
     Analytics.stopPageTracking(pageInfo('/inbox/dialog-id'));

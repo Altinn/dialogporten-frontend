@@ -30,6 +30,7 @@ import i18n from 'i18next';
 import { type ChangeEvent, type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, type LinkProps, useLocation } from 'react-router';
+import { trackExternalLinkClick } from '../../analytics/externalLinkClick.ts';
 import { useParties } from '../../api/hooks/useParties.ts';
 import { hasOnlySelfParty, useSILegacyParties } from '../../api/hooks/usePartiesSelectors.ts';
 import { updateLanguage } from '../../api/queries.ts';
@@ -452,7 +453,13 @@ export const useSettings = ({ options: inputOptions = {}, isLoading }: UseSettin
           as: 'div',
           summary: siEmailDescription,
           controls: showSIEmailConnectLink ? (
-            <Button as="a" size="xs" variant="outline" href={getAltinn2AccountLink()}>
+            <Button
+              as="a"
+              size="xs"
+              variant="outline"
+              href={getAltinn2AccountLink()}
+              onClick={() => trackExternalLinkClick('access_management', 'profile_settings')}
+            >
               {t('profile.settings.si_email.add_account')}
             </Button>
           ) : undefined,

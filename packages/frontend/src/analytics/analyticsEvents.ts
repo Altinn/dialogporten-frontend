@@ -54,6 +54,9 @@ export const ANALYTICS_EVENTS = {
   // Inbox Export Actions
   INBOX_EXPORT_DOWNLOAD: 'Inbox.Export.Download',
 
+  // Navigation
+  NAVIGATION_EXTERNAL_LINK_CLICK: 'Navigation.ExternalLink.Click',
+
   // Page
   PAGE_DOM_MISMATCH_RECOVERED: 'Page.DomMismatch.Recovered',
 } as const;

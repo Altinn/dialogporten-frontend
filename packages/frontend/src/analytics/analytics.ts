@@ -4,6 +4,7 @@ import { ApplicationInsights } from '@microsoft/applicationinsights-web';
 import { config } from '../config.ts';
 import { PageRoutes } from '../pages/routes.ts';
 import type { AnalyticsEventName } from './analyticsEvents.ts';
+import type { NavigationVia } from './navigationVia.ts';
 import { takePageViewProperties } from './pageViewProperties.ts';
 import { getPageViewTitle } from './pageViewTitle.ts';
 import type { UserContext } from './userContext.ts';
@@ -85,13 +86,16 @@ const getPageNameFromPath = (pathname: string): string => {
   return cleanPath.replace(/^\//, '').replace(/\//g, ' > ') || 'Unknown Page';
 };
 
-const startPageTracking = (pageInfo: {
+export interface PageInfo {
   pathname: string;
   search: string;
   hash: string;
   state: string;
   url: string;
-}) => {
+  navigationVia: NavigationVia;
+}
+
+const startPageTracking = (pageInfo: PageInfo) => {
   if (!applicationInsights) return;
 
   const currentPath = pageInfo.pathname;
@@ -105,7 +109,7 @@ const startPageTracking = (pageInfo: {
   }
 };
 
-const stopPageTracking = (pageInfo: { pathname: string; search: string; hash: string; state: string; url: string }) => {
+const stopPageTracking = (pageInfo: PageInfo) => {
   if (!applicationInsights) return;
 
   const currentPath = pageInfo.pathname;
@@ -122,6 +126,7 @@ const stopPageTracking = (pageInfo: { pathname: string; search: string; hash: st
     'route.search': pageInfo.search,
     'route.hash': pageInfo.hash,
     'route.state': pageInfo.state ? JSON.stringify(pageInfo.state) : '',
+    'navigation.via': pageInfo.navigationVia,
     'viewport.width': String(window.innerWidth),
     'viewport.height': String(window.innerHeight),
     ...takePageViewProperties(currentPath),

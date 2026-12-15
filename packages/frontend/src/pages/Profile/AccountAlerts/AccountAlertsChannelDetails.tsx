@@ -16,6 +16,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { trackExternalLinkClick } from '../../../analytics/externalLinkClick.ts';
 import { useNotificationAddressByOrgNumber } from '../../../api/hooks/useNotificationAddressByOrgNumber.ts';
 import { updateNotificationsetting } from '../../../api/queries.ts';
 import { createChangePartyAndRedirect, getAccessAMUILink } from '../../../auth';
@@ -323,7 +324,12 @@ export const AccountAlertsChannelDetails = ({ channel, notificationParty }: Acco
           <Typography size="sm">
             <p>
               {t('profile.notifications.company_address_part1')}{' '}
-              <a href={amuiSettingsLink}>{t('profile.notifications.company_address_link')}</a>
+              <a
+                href={amuiSettingsLink}
+                onClick={() => trackExternalLinkClick('access_management', 'notification_settings')}
+              >
+                {t('profile.notifications.company_address_link')}
+              </a>
             </p>
           </Typography>
         )}
