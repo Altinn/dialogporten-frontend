@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { appUrlWithPlaywrightId } from '../';
-import { getTelemetry } from './common';
+import { getSidebar, getTelemetry } from './common';
 
 const getCookieBanner = (page: Page) =>
   page.getByRole('region', { name: 'Får vi samle informasjon om hvordan du bruker Altinn?' });
@@ -27,6 +27,64 @@ test.describe('Telemetry', () => {
     const [dialogDetails] = await getTelemetry(page, { baseType: 'PageviewData', name: 'Dialog Details' });
     expect(dialogDetails.tags?.['ai.cloud.role']).toBe('frontend');
     expect(dialogDetails.data?.baseData?.properties?.refUri).toBe('');
+  });
+
+  test('sends how the user reached each page, and one event per link out of the app with categories only', async ({
+    page,
+  }) => {
+    await page.route('https://info.at23.altinn.cloud/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Hjelp</title>' }),
+    );
+    await page.goto(appUrlWithPlaywrightId('telemetry'));
+    await getCookieBanner(page).getByRole('button', { name: 'Ja' }).click();
+
+    const dialogLink = page.getByRole('link', { name: 'Skatten din for 2022' });
+    const backButton = page.getByRole('link', { name: 'Tilbake', exact: true });
+    const openDialog = async () => {
+      await dialogLink.click();
+      await expect(backButton).toBeVisible();
+    };
+
+    await openDialog();
+    await backButton.click();
+    await expect(backButton).toBeHidden();
+
+    await openDialog();
+    await page.goBack();
+    await expect(backButton).toBeHidden();
+
+    await openDialog();
+    await page
+      .getByRole('navigation', { name: 'Brødsmulesti' })
+      .getByRole('link', { name: 'Innboks', exact: true })
+      .click();
+    await expect(backButton).toBeHidden();
+
+    await getSidebar(page).getByRole('link', { name: 'Arkiv', exact: true }).click();
+    await page.waitForURL(/\/archive/);
+    await getSidebar(page).getByRole('link', { name: 'Innboks', exact: true }).click();
+    await expect(dialogLink).toBeVisible();
+
+    const getNavigationVia = async (name: string) =>
+      (await getTelemetry(page, { baseType: 'PageviewData', name })).map(
+        (item) => item.data?.baseData?.properties?.['navigation.via'],
+      );
+    await expect.poll(() => getNavigationVia('Inbox')).toEqual(['entry', 'back_button', 'browser_back', 'breadcrumb']);
+    await expect.poll(() => getNavigationVia('Dialog Details')).toEqual(['link', 'link', 'link']);
+    await expect.poll(() => getNavigationVia('Archive')).toEqual(['menu']);
+
+    await getSidebar(page).getByRole('link', { name: 'Hjelpesider' }).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/info\.at23\.altinn\.cloud/);
+
+    const getExternalLinkClicks = async () =>
+      (await getTelemetry(page, { baseType: 'EventData', name: 'Navigation.ExternalLink.Click' })).map(
+        (item) => item.data?.baseData?.properties ?? {},
+      );
+    await expect
+      .poll(getExternalLinkClicks)
+      .toEqual([expect.objectContaining({ 'link.target': 'help', 'link.source': 'sidebar' })]);
+    expect(JSON.stringify(await getExternalLinkClicks())).not.toMatch(/https?:|altinn\.(cloud|no)/);
   });
 
   test('sends party count buckets, the Inbox dialog count and party switches without identifiers', async ({ page }) => {

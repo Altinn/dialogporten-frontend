@@ -12,6 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, type LinkProps, useLocation, useParams } from 'react-router';
 import { Analytics } from '../../analytics/analytics.ts';
 import { ANALYTICS_EVENTS } from '../../analytics/analyticsEvents.ts';
+import { getExternalLinkMenuItem } from '../../analytics/externalLinkMenuItem.tsx';
+import { navigationViaState } from '../../analytics/navigationVia.ts';
 import { useDialogById } from '../../api/hooks/useDialogById.tsx';
 import { useDialogByIdSubscription } from '../../api/hooks/useDialogByIdSubscription.ts';
 import { useParties } from '../../api/hooks/useParties.ts';
@@ -57,7 +59,7 @@ export const DialogDetailsPage = () => {
           id: 'delegation-link',
           groupId: 'delegation',
           title: t('altinn.delegate_access'),
-          as: 'a',
+          as: getExternalLinkMenuItem('access_management', 'dialog'),
           icon: ArrowRedoIcon,
           href: delegationHref,
         },
@@ -151,7 +153,9 @@ export const DialogDetailsPage = () => {
       color={dialog?.receiver?.type as Color}
       backButton={{
         label: t('word.back'),
-        as: (props: LinkProps) => <Link {...props} to={previousPath} state={{ scrollToId: dialogId }} />,
+        as: (props: LinkProps) => (
+          <Link {...props} to={previousPath} state={{ scrollToId: dialogId, ...navigationViaState('back_button') }} />
+        ),
       }}
       pageMenu={
         { items: displayDialogActions ? [...delegationLink, ...labelActions] : delegationLink } as PageMenuProps

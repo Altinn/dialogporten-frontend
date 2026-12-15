@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, type LinkProps, useLocation, useNavigate } from 'react-router';
 import { Analytics } from '../../analytics/analytics.ts';
 import { ANALYTICS_EVENTS } from '../../analytics/analyticsEvents.ts';
+import { trackExternalLinkClick } from '../../analytics/externalLinkClick.ts';
 import { getPartySwitchTarget, trackPartySwitch } from '../../analytics/partySwitch.ts';
 import { trackSearchSubmit } from '../../analytics/searchSubmit.ts';
 import { useParties } from '../../api/hooks/useParties.ts';
@@ -222,8 +223,17 @@ export const useHeaderConfig = (filterState?: FilterState): UseHeaderConfigOutpu
 
   const commonProps = {
     logo: {
-      as: (props: LinkProps) => {
-        return <Link {...props} to={getFrontPageLink(i18n.language)} />;
+      as: ({ onClick, ...props }: LinkProps) => {
+        return (
+          <Link
+            {...props}
+            to={getFrontPageLink(i18n.language)}
+            onClick={(event) => {
+              trackExternalLinkClick('front_page', 'header');
+              onClick?.(event);
+            }}
+          />
+        );
       },
     },
     locale: {

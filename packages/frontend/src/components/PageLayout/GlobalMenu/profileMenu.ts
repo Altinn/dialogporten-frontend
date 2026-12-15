@@ -10,6 +10,7 @@ import {
   PadlockLockedFillIcon,
   PersonCircleIcon,
 } from '@navikt/aksel-icons';
+import { getExternalLinkMenuItem } from '../../../analytics/externalLinkMenuItem.tsx';
 import { getAccessAMUILink, getInfoPortalLink } from '../../../auth';
 import { i18n } from '../../../i18n/config.ts';
 import { pruneSearchQueryParams } from '../../../pages/Inbox/queryParams.ts';
@@ -73,9 +74,8 @@ export function buildProfileMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
       icon: Buildings2Icon,
       size: 'sm',
       title: t('global_menu.start_business'),
-      as: createMenuItemComponent({
-        to: getInfoPortalLink('startNewBusiness', i18n.language),
-      }),
+      href: getInfoPortalLink('startNewBusiness', i18n.language),
+      as: getExternalLinkMenuItem('start_business', 'global_menu'),
     },
     {
       id: 'need-help',
@@ -84,9 +84,8 @@ export function buildProfileMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
       icon: ChatExclamationmarkIcon,
       size: 'sm',
       title: t('global_menu.need_help'),
-      as: createMenuItemComponent({
-        to: getInfoPortalLink('help', i18n.language),
-      }),
+      href: getInfoPortalLink('help', i18n.language),
+      as: getExternalLinkMenuItem('help', 'global_menu'),
     },
   ];
 
@@ -118,9 +117,8 @@ export function buildProfileMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
         groupId: 'help',
         icon: ChatExclamationmarkIcon,
         title: t('floating_dropdown.help_pages'),
-        as: createMenuItemComponent({
-          to: getInfoPortalLink('profileHelp', i18n.language),
-        }),
+        href: getInfoPortalLink('profileHelp', i18n.language),
+        as: getExternalLinkMenuItem('help', 'sidebar'),
       },
     ],
   };
@@ -145,8 +143,8 @@ export function buildProfileMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
       size: 'lg',
       selected: false,
       icon: PadlockLockedFillIcon,
-      as: 'a',
       href: getAccessAMUILink(),
+      as: getExternalLinkMenuItem('access_management', 'global_menu'),
       title: t('altinn.access_management'),
     },
     {
@@ -155,9 +153,8 @@ export function buildProfileMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
       size: 'lg',
       icon: MenuGridIcon,
       title: t('global_menu.all_forms_services'),
-      as: createMenuItemComponent({
-        to: getInfoPortalLink('formsOverview', i18n.language),
-      }),
+      href: getInfoPortalLink('formsOverview', i18n.language),
+      as: getExternalLinkMenuItem('forms_overview', 'global_menu'),
       selected: false,
     },
     {
@@ -166,9 +163,8 @@ export function buildProfileMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
       size: 'lg',
       icon: MagnifyingGlassIcon,
       title: t('global_menu.altinn_search'),
-      as: createMenuItemComponent({
-        to: getInfoPortalLink('search', i18n.language),
-      }),
+      href: getInfoPortalLink('search', i18n.language),
+      as: getExternalLinkMenuItem('altinn_search', 'global_menu'),
       selected: false,
     },
   ];

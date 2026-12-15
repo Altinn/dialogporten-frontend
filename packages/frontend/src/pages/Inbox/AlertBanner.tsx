@@ -1,6 +1,7 @@
 import { DsAlert, DsParagraph, Heading } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { trackExternalLinkClick } from '../../analytics/externalLinkClick.ts';
 import { useAlertBanner } from '../../hooks/useAlertBanner.ts';
 
 interface AlertBannerProps {
@@ -25,7 +26,13 @@ export const AlertBanner = ({ showAlertBanner }: AlertBannerProps) => {
       {linkUrl && linkText && (
         <DsParagraph>
           {isExternal ? (
-            <a style={{ color: 'rgb(60, 40, 7)' }} href={linkUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              style={{ color: 'rgb(60, 40, 7)' }}
+              href={linkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackExternalLinkClick('other', 'alert_banner')}
+            >
               {linkText}
             </a>
           ) : (

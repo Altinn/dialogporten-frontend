@@ -10,6 +10,7 @@ import {
 import { DialogLookupGrantType } from 'bff-types-generated';
 import { useTranslation } from 'react-i18next';
 import { Link, type LinkProps, useLocation } from 'react-router';
+import { trackExternalLinkClick } from '../../analytics/externalLinkClick.ts';
 import { useDialogAccessInfo } from '../../api/hooks/useDialogAccessInfo.ts';
 import { useParties } from '../../api/hooks/useParties.ts';
 import { getAccessAMUILink } from '../../auth/url.ts';
@@ -65,6 +66,7 @@ export const DialogAccessInfoModal = ({ dialogId, title, isOpen, onClose }: Dial
         {
           as: 'a',
           href: accessManagementHref,
+          onClick: () => trackExternalLinkClick('access_management', 'access_info_modal'),
           label: t('dialog.access_info.open_access_management'),
         },
         {

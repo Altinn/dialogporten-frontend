@@ -14,6 +14,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@navikt/aksel-icons';
+import { getExternalLinkMenuItem } from '../../../analytics/externalLinkMenuItem.tsx';
 import { getAccessAMUILink, getInfoPortalLink } from '../../../auth';
 import { i18n } from '../../../i18n/config.ts';
 import { pruneSearchQueryParams } from '../../../pages/Inbox/queryParams.ts';
@@ -59,9 +60,8 @@ export function buildInboxMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
       groupId: 'shortcuts',
       icon: PlusIcon,
       title: t('altinn.new_schema'),
-      as: createMenuItemComponent({
-        to: getInfoPortalLink('formsOverview', i18n.language),
-      }),
+      href: getInfoPortalLink('formsOverview', i18n.language),
+      as: getExternalLinkMenuItem('forms_overview', 'sidebar'),
     },
     {
       id: 'profile',
@@ -94,9 +94,8 @@ export function buildInboxMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
       groupId: 'help',
       icon: Buildings2Icon,
       title: t('global_menu.start_business'),
-      as: createMenuItemComponent({
-        to: getInfoPortalLink('startNewBusiness', i18n.language),
-      }),
+      href: getInfoPortalLink('startNewBusiness', i18n.language),
+      as: getExternalLinkMenuItem('start_business', 'global_menu'),
     },
     {
       id: 'need-help',
@@ -104,9 +103,8 @@ export function buildInboxMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
       groupId: 'help',
       icon: ChatExclamationmarkIcon,
       title: t('global_menu.need_help'),
-      as: createMenuItemComponent({
-        to: getInfoPortalLink('help', i18n.language),
-      }),
+      href: getInfoPortalLink('help', i18n.language),
+      as: getExternalLinkMenuItem('help', 'global_menu'),
     },
   ];
 
@@ -191,9 +189,8 @@ export function buildInboxMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
         groupId: 'help',
         icon: ChatExclamationmarkIcon,
         title: t('floating_dropdown.help_pages'),
-        as: createMenuItemComponent({
-          to: getInfoPortalLink('inboxHelp', i18n.language),
-        }),
+        href: getInfoPortalLink('inboxHelp', i18n.language),
+        as: getExternalLinkMenuItem('help', 'sidebar'),
       },
     ],
   };
@@ -217,8 +214,8 @@ export function buildInboxMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
         groupId: 'global',
         size: 'lg',
         icon: PadlockLockedFillIcon,
-        as: 'a',
         href: getAccessAMUILink(),
+        as: getExternalLinkMenuItem('access_management', 'global_menu'),
         title: t('altinn.access_management'),
         selected: false,
       },
@@ -228,9 +225,8 @@ export function buildInboxMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
         size: 'lg',
         icon: MenuGridIcon,
         title: t('global_menu.all_forms_services'),
-        as: createMenuItemComponent({
-          to: getInfoPortalLink('formsOverview', i18n.language),
-        }),
+        href: getInfoPortalLink('formsOverview', i18n.language),
+        as: getExternalLinkMenuItem('forms_overview', 'global_menu'),
         selected: false,
       },
       {
@@ -239,9 +235,8 @@ export function buildInboxMenu(args: MenuBuilderArgs): UseGlobalMenuProps {
         size: 'lg',
         icon: MagnifyingGlassIcon,
         title: t('global_menu.altinn_search'),
-        as: createMenuItemComponent({
-          to: getInfoPortalLink('search', i18n.language),
-        }),
+        href: getInfoPortalLink('search', i18n.language),
+        as: getExternalLinkMenuItem('altinn_search', 'global_menu'),
         selected: false,
       },
       {

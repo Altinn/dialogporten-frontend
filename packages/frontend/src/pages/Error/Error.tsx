@@ -1,6 +1,7 @@
 import { Article, ArticleHeader, Button, PageBase, Typography } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
+import { trackExternalLinkClick } from '../../analytics/externalLinkClick.ts';
 import { getInfoPortalLink } from '../../auth';
 import { usePageTitle } from '../../hooks/usePageTitle.ts';
 
@@ -31,7 +32,12 @@ export const ErrorPage = () => {
           <Typography>
             <p>
               {t('error.check_status_on')}{' '}
-              <a target="_blank" href={getInfoPortalLink('serviceAnnouncements', i18n.language)} rel="noreferrer">
+              <a
+                target="_blank"
+                href={getInfoPortalLink('serviceAnnouncements', i18n.language)}
+                rel="noreferrer"
+                onClick={() => trackExternalLinkClick('info_portal', 'error_page')}
+              >
                 {t('error.service_status')}
               </a>
             </p>

@@ -1,12 +1,18 @@
 import { Button, ButtonGroup, Checkbox, Modal, ModalBody, ModalHeader, Typography } from '@altinn/altinn-components';
 import { type ReactNode, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { trackExternalLinkClick } from '../../analytics/externalLinkClick.ts';
 import { getInfoPortalLink } from '../../auth';
 
 const HelpLink = ({ children }: { children?: ReactNode }) => {
   const { i18n } = useTranslation();
   return (
-    <a href={getInfoPortalLink('inboxSearchHelp', i18n.language)} target="_blank" rel="noreferrer">
+    <a
+      href={getInfoPortalLink('inboxSearchHelp', i18n.language)}
+      target="_blank"
+      rel="noreferrer"
+      onClick={() => trackExternalLinkClick('help', 'party_limit_modal')}
+    >
       {children}
     </a>
   );

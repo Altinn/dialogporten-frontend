@@ -17,6 +17,8 @@ import i18n from 'i18next';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, type LinkProps, Outlet, useLocation, useSearchParams } from 'react-router';
+import { trackExternalLinkClick } from '../../analytics/externalLinkClick.ts';
+import { navigationViaState } from '../../analytics/navigationVia.ts';
 import { useCurrentEndUser, useSelectedProfile } from '../../api/hooks/usePartiesSelectors.ts';
 import { getFrontPageLink } from '../../auth/url.ts';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
@@ -92,8 +94,17 @@ export const PageLayout: React.FC = () => {
     const steps = [
       {
         label: t('route.titles.start'),
-        as: (props: LinkProps) => {
-          return <Link {...props} to={getFrontPageLink(i18n.language)} />;
+        as: ({ onClick, ...props }: LinkProps) => {
+          return (
+            <Link
+              {...props}
+              to={getFrontPageLink(i18n.language)}
+              onClick={(event) => {
+                trackExternalLinkClick('front_page', 'breadcrumb');
+                onClick?.(event);
+              }}
+            />
+          );
         },
       },
     ];
@@ -102,7 +113,7 @@ export const PageLayout: React.FC = () => {
       steps.push({
         label: t('sidebar.profile'),
         as: (props) => (
-          <Link {...props} to="/profile">
+          <Link {...props} to="/profile" state={navigationViaState('breadcrumb')}>
             {t('sidebar.profile')}
           </Link>
         ),
@@ -115,7 +126,7 @@ export const PageLayout: React.FC = () => {
         steps.push({
           label: pageRouteTitle,
           as: (props) => (
-            <Link {...props} to={initialPath}>
+            <Link {...props} to={initialPath} state={navigationViaState('breadcrumb')}>
               {pageRouteTitle}
             </Link>
           ),
@@ -129,7 +140,7 @@ export const PageLayout: React.FC = () => {
       steps.push({
         label: t('sidebar.inbox'),
         as: (props) => (
-          <Link {...props} to={'/'}>
+          <Link {...props} to={'/'} state={navigationViaState('breadcrumb')}>
             {t('sidebar.inbox')}
           </Link>
         ),
@@ -142,7 +153,7 @@ export const PageLayout: React.FC = () => {
           steps.push({
             label: pageRouteTitle,
             as: (props) => (
-              <Link {...props} to={initialPath}>
+              <Link {...props} to={initialPath} state={navigationViaState('breadcrumb')}>
                 {pageRouteTitle}
               </Link>
             ),
@@ -154,7 +165,7 @@ export const PageLayout: React.FC = () => {
         steps.push({
           label: docTitle,
           as: (props) => (
-            <Link {...props} to={location.pathname} state={{ fromView }}>
+            <Link {...props} to={location.pathname} state={{ fromView, ...navigationViaState('breadcrumb') }}>
               {docTitle}
             </Link>
           ),

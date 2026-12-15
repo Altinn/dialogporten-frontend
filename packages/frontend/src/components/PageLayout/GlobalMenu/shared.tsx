@@ -1,6 +1,7 @@
 import type { MenuItemProps, MenuItemSize } from '@altinn/altinn-components';
 import { BellIcon, BookmarkIcon, HeartIcon } from '@navikt/aksel-icons';
 import { Link } from 'react-router';
+import { navigationViaState } from '../../../analytics/navigationVia.ts';
 import { pruneSearchQueryParams } from '../../../pages/Inbox/queryParams.ts';
 import { PageRoutes } from '../../../pages/routes.ts';
 
@@ -37,7 +38,14 @@ export const isRouteSelected = (currentRoute: string, targetRoute: PageRoutes, f
 export const createMenuItemComponent =
   ({ to, isExternal = false }: { to: string; isExternal?: boolean }): React.FC<MenuItemProps> =>
   ({ onChange, ...props }) => {
-    return <Link {...props} to={to} {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})} />;
+    return (
+      <Link
+        {...props}
+        to={to}
+        state={navigationViaState('menu')}
+        {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      />
+    );
   };
 
 /** `sidebar`: under the profile item in the profile sidebar. `globalMenu`: flat list in the main menu. */

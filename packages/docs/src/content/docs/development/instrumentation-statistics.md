@@ -189,3 +189,69 @@ customEvents
 | where timestamp > ago(30d) and name == "Inbox.ServiceFilter.Close"
 | summarize closes = count(), searched = countif(customDimensions["service.usedSearch"] == "true"), limitReached = countif(customDimensions["service.limitReached"] == "true") by availableCountBucket = tostring(customDimensions["service.availableCountBucket"])
 ```
+
+## Navigation
+
+### How the user reached a page
+
+Every page view has `navigation.via`, which says how the user got to the page:
+
+| Value | When |
+| --- | --- |
+| `entry` | The first page the user saw: they followed a link from outside, used a bookmark, logged in or reloaded the page. A redirect, such as from `/redirect` to a dialog, does not change this |
+| `back_button` | The "Back" button on the dialog page |
+| `breadcrumb` | A breadcrumb link |
+| `browser_back` | The browser's back or forward button, including swipe gestures and the Android back button. Also a page restored from the back/forward cache |
+| `menu` | An item in the sidebar or the global menu |
+| `link` | Anything else, for example opening a dialog from the inbox list, or the folder the app returns to after a dialog is moved |
+
+The back button, breadcrumbs and menu items put the value in the router state with `navigationViaState` (`analytics/navigationVia.ts`). Browser back and forward is React Router navigation type `POP`, and it wins over any value the history entry still has in its state. `usePageTracking` works out the value when the page view starts and sends it when it ends. If the user accepts statistics cookies after moving around, the page they are on counts as `entry` unless they reached it with the back button, a breadcrumb or the menu.
+
+Nothing is sent about where the user was before Arbeidsflate, and `refUri` is always empty.
+
+### Links out of Arbeidsflate
+
+`Navigation.ExternalLink.Click` is sent when the user clicks a link to another part of Altinn. Only categories are sent, never the URL, because some links contain identifiers: the delegation link has the dialog ID and `partyUuid`. The event has no `dialog.id` either.
+
+| Property | Value |
+| --- | --- |
+| `link.target` | `access_management` (including the links that connect an Altinn 2 account), `help` (all help pages, including inbox and profile help), `info_portal` (about Altinn, service announcements, privacy and accessibility), `forms_overview`, `altinn_search`, `start_business`, `front_page` (the Altinn front page) or `other` (an address set in configuration, so the app cannot tell what it is) |
+| `link.source` | `sidebar`, `global_menu`, `header` (the logo), `breadcrumb` ("Start"), `footer`, `dialog` ("Help me understand the message" and "Share and give power of attorney" on the dialog page), `access_info_modal` ("See my powers of attorney" in the "About power of attorney and service" modal), `party_limit_modal`, `si_notice` ("Missing messages in your inbox?" for self-identified users), `profile_settings` ("Add account" in the profile settings), `notification_settings` ("Access management" when editing a notification address for an organisation), `error_page` ("Service status"), `alert_banner` (the inbox alert banner, always with target `other`) or `service_alert` (the roles alert in the inbox) |
+
+The event is flushed at once, because the browser leaves the page. A link opened in a new tab with Ctrl or Cmd is counted too, but a middle click is not, because it does not fire a click event. The helper is in `analytics/externalLinkClick.ts`.
+
+Do not put the tracking in a menu item's `onClick`. Menu items and notification items from altinn-components call `onClick` when the user presses Enter, and then the browser clicks the link as well, so the event would be sent twice. Use `getExternalLinkMenuItem(target, source)` from `analytics/externalLinkMenuItem.tsx` as the item's `as`, with the address in `href`. It tracks the click on the link itself, and returns the same component for the same target and source, so the link is not remounted and does not lose focus when the menu is built again.
+
+The link in the roles phase-out banner at the top of the page is not tracked, because altinn-components renders that link and has no click handler for it.
+
+### Example queries
+
+How users get back to the inbox and its folders:
+
+```kusto
+let returns = pageViews
+| where timestamp > ago(30d) and name in ("Inbox", "Drafts", "Sent Items", "Archive", "Bin")
+| extend via = tostring(customDimensions["navigation.via"])
+| where via in ("back_button", "breadcrumb", "browser_back", "menu")
+| summarize views = count(), users = dcount(user_Id) by via;
+returns
+| extend share = round(100.0 * views / toscalar(returns | summarize sum(views)), 1)
+```
+
+Share of users who go on to other parts of Altinn, per target:
+
+```kusto
+let users = toscalar(pageViews | where timestamp > ago(30d) | summarize dcount(user_Id));
+customEvents
+| where timestamp > ago(30d) and name == "Navigation.ExternalLink.Click"
+| summarize clicks = count(), usersClicked = dcount(user_Id) by target = tostring(customDimensions["link.target"])
+| extend shareOfUsers = round(100.0 * usersClicked / users, 1)
+```
+
+Where users open the help pages from:
+
+```kusto
+customEvents
+| where timestamp > ago(30d) and name == "Navigation.ExternalLink.Click" and customDimensions["link.target"] == "help"
+| summarize clicks = count(), users = dcount(user_Id) by source = tostring(customDimensions["link.source"])
+```
