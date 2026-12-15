@@ -90,7 +90,7 @@ describe('health routes called with a signed-in session cookie', () => {
       await server.close();
 
       expect(response.statusCode).toBe(200);
-      expect(redis.get).toHaveBeenCalledWith(`sess:${sessionId}`);
+      expect(redis.get).toHaveBeenCalledWith(`sess:{${sessionId}}`);
       expect(redis.eval).toHaveBeenCalledTimes(1);
     },
   );

@@ -1,10 +1,8 @@
 import { logger } from '@altinn/dialogporten-node-logger';
-import Redis from 'ioredis';
 import config from './config.ts';
+import { createRedisClient } from './createRedisClient.ts';
 
-const redisClient = new Redis.default(config.redisConnectionString, {
-  enableAutoPipelining: true,
-});
+const redisClient = createRedisClient(config.redis);
 
 redisClient.on('error', (err) => {
   logger.error(err, 'Redis Client Error');

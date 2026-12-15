@@ -1,13 +1,14 @@
 import type { SessionStore } from '@fastify/session';
 import type { Session } from 'fastify';
-import type { Redis } from 'ioredis';
+import type { Cluster, Redis } from 'ioredis';
 
 type Callback = Parameters<SessionStore['destroy']>[1];
 type CallbackSession = Parameters<SessionStore['get']>[1];
 type RedisSession = Session & { __redisSessionId?: string };
 
-export const sessionKeyPrefix = 'sess:';
-export const revokedSessionKeyPrefix = 'sess-revoked:';
+// The braces make both keys of a session hash to the same cluster slot, which the EVAL and MULTI below need.
+export const sessionKey = (sessionId: string) => `sess:{${sessionId}}`;
+export const revokedSessionKey = (sessionId: string) => `sess-revoked:{${sessionId}}`;
 const defaultTtlSeconds = 60 * 60 * 24;
 export const revokedSessionTtlSeconds = 2 * 60;
 
@@ -31,11 +32,11 @@ const settle = <T>(promise: Promise<T>, callback: (error: unknown, result?: T) =
 };
 
 export class RevocableRedisStore implements SessionStore {
-  constructor(private readonly redis: Redis) {}
+  constructor(private readonly redis: Redis | Cluster) {}
 
   get(sessionId: string, callback: CallbackSession) {
     settle(
-      this.redis.get(sessionKeyPrefix + sessionId).then((data) => {
+      this.redis.get(sessionKey(sessionId)).then((data) => {
         if (!data) return null;
         // Fastify reconstructs sessions by copying enumerable string keys, including for legacy Redis data.
         return { ...JSON.parse(data), __redisSessionId: sessionId } as RedisSession;
@@ -56,8 +57,8 @@ export class RevocableRedisStore implements SessionStore {
         .eval(
           setUnlessRevokedScript,
           2,
-          sessionKeyPrefix + sessionId,
-          revokedSessionKeyPrefix + sessionId,
+          sessionKey(sessionId),
+          revokedSessionKey(sessionId),
           JSON.stringify(session),
           ttlSeconds,
           isPersisted ? 'XX' : 'NX',
@@ -77,8 +78,8 @@ export class RevocableRedisStore implements SessionStore {
     settle(
       this.redis
         .multi()
-        .set(revokedSessionKeyPrefix + sessionId, '1', 'EX', revokedSessionTtlSeconds)
-        .del(sessionKeyPrefix + sessionId)
+        .set(revokedSessionKey(sessionId), '1', 'EX', revokedSessionTtlSeconds)
+        .del(sessionKey(sessionId))
         .exec(),
       callback,
     );
