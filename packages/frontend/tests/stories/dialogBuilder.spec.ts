@@ -249,6 +249,33 @@ test.describe('Dialog builder', () => {
     await expect(page.getByText('1 handling du ikke har tilgang til.', { exact: true })).toBeVisible();
   });
 
+  test('links an opened activity to a transmission the user has no access to', async ({ page }) => {
+    await openFilledBuilder(page);
+
+    await openDetails(page, /^Aktiviteter/);
+    await page.getByRole('button', { name: 'Legg til aktivitet' }).click();
+    await getField(page, 'activities.2.type').selectOption('TransmissionOpened');
+    await getField(page, 'activities.2.performedBy.actorType').selectOption('PartyRepresentative');
+    await getField(page, 'activities.2.performedBy.actorName').fill('Kari Nordmann');
+    await expect(getOutput(page).getByRole('button', { name: /activities\.2\.transmissionId/ })).toBeVisible();
+
+    await getField(page, 'activities.2.transmissionId').selectOption({ label: 'Svar på søknad (forsendelse 1)' });
+
+    await openDetails(page, /^Forsendelser/);
+    await openDetails(page, /^Forsendelse 1/);
+    await getField(page, 'transmissions.0.authorizationContext').click();
+    await getField(page, 'transmissions.0.authorizationContext.unauthorizedPresentation').selectOption('Excluded');
+
+    await expect(getOutput(page).getByText('Ingen feil funnet')).toBeVisible();
+    await expect(getOutput(page)).toContainText('"type": "TransmissionOpened"');
+    await getPreviewButton(page).click();
+
+    await page.locator('a, button').filter({ hasText: 'Aktivitetslogg' }).first().click();
+    const activityLog = page.getByRole('dialog');
+    await expect(activityLog).toContainText('Forsendelse du ikke har tilgang til å se.');
+    await expect(activityLog).not.toContainText('Kari Nordmann');
+  });
+
   test('shows where navigational actions are added', async ({ page }) => {
     await page.goto(builderURL);
     await openDetails(page, /^Forsendelser og navigasjonshandlinger/);

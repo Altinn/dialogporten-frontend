@@ -122,6 +122,38 @@ describe('validateCreateDialog', () => {
     expect(errors.map(({ path }) => path)).toEqual(['activities.0.transmissionId']);
   });
 
+  it('requires a transmission on TransmissionOpened activities', () => {
+    const { errors } = validateCreateDialog({
+      ...validDialog,
+      activities: [{ type: 'TransmissionOpened', performedBy: { actorType: 'ServiceOwner' } }],
+    });
+    expect(errors).toEqual([{ path: 'activities.0.transmissionId', message: 'Må fylles ut.' }]);
+  });
+
+  it('only allows a transmission on TransmissionOpened activities', () => {
+    const { errors } = validateCreateDialog({
+      ...validDialog,
+      transmissions: [
+        {
+          id: '01913cd5-784f-7d3b-abef-4c77b1f0972d',
+          type: 'Information',
+          sender: { actorType: 'ServiceOwner' },
+          content: { title: { value: nb('Forsendelse') } },
+        },
+      ],
+      activities: [
+        {
+          type: 'DialogOpened',
+          performedBy: { actorType: 'ServiceOwner' },
+          transmissionId: '01913cd5-784f-7d3b-abef-4c77b1f0972d',
+        },
+      ],
+    });
+    expect(errors).toEqual([
+      { path: 'activities.0.transmissionId', message: 'Kan bare settes på type TransmissionOpened.' },
+    ]);
+  });
+
   it('only allows a description on Information activities', () => {
     const { errors } = validateCreateDialog({
       ...validDialog,

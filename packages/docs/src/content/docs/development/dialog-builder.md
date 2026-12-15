@@ -22,6 +22,10 @@ Open `/dialog-builder`. There is no menu entry.
 
 **Kopier JSON** gives you a body you can send to the API. If the recipient is a person, replace `party` with the real URN first: the frontend only has the encrypted URN.
 
+### Activities for a transmission
+
+A `TransmissionOpened` activity has the field **Forsendelse**, which lists the dialog's transmissions. Dialogporten only accepts `transmissionId` on this activity type, and requires it there. Transmissions added in the builder get a UUIDv7 `id`, which Dialogporten requires when the service owner sets the id. A pasted transmission without an `id` is not listed until you give it one.
+
 ## Differences from a real dialog
 
 - **Actions:** GET actions work as links. All other actions turn into links that do nothing, so nothing is ever sent.

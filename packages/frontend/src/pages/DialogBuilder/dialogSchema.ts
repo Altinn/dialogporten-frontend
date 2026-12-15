@@ -311,7 +311,15 @@ const checkDialogRules = (dialog: PreviewDialog): ValidationIssue[] => {
   });
 
   dialog.activities?.forEach(({ transmissionId, type, description }, index) => {
-    if (transmissionId && !transmissionIds.has(transmissionId)) {
+    if (type === 'TransmissionOpened' && !transmissionId) {
+      issues.push({ path: `activities.${index}.transmissionId`, message: REQUIRED_MESSAGE });
+    }
+    if (transmissionId && type !== 'TransmissionOpened') {
+      issues.push({
+        path: `activities.${index}.transmissionId`,
+        message: 'Kan bare settes på type TransmissionOpened.',
+      });
+    } else if (transmissionId && !transmissionIds.has(transmissionId)) {
       issues.push({ path: `activities.${index}.transmissionId`, message: 'Må peke på en forsendelse i dialogen.' });
     }
     if (description?.length && type !== 'Information') {

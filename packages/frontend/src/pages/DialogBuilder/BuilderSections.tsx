@@ -40,6 +40,7 @@ import {
 } from './dialogSchema.ts';
 import { LocalizedField } from './LocalizedField.tsx';
 import { RepeatableItems } from './RepeatableItems.tsx';
+import { createUuidV7 } from './uuidV7.ts';
 
 const DEFAULT_ATTACHMENT_MEDIA_TYPE = 'application/pdf';
 const LINK_MEDIA_TYPE = 'text/html';
@@ -569,6 +570,37 @@ const ActorFields = ({ label, path, actor, onChange }: ActorFieldsProps) => (
   </>
 );
 
+interface TransmissionFieldProps {
+  path: string;
+  value: string | null | undefined;
+  transmissions: Transmission[];
+  onChange: (value: string | undefined) => void;
+}
+
+const TransmissionField = ({ path, value, transmissions, onChange }: TransmissionFieldProps) => {
+  const options = transmissions.flatMap(({ id, content }, index) =>
+    id ? [{ id, label: withDetail(getNbValue(content.title.value), `forsendelse ${index + 1}`) }] : [],
+  );
+
+  return (
+    <SelectField
+      label="Forsendelse"
+      data-path={path}
+      required
+      size="sm"
+      value={value ?? ''}
+      onChange={(event: ChangeEvent<HTMLSelectElement>) => onChange(event.target.value || undefined)}
+    >
+      <option value="">Velg forsendelse</option>
+      {options.map(({ id, label }) => (
+        <option key={id} value={id}>
+          {label}
+        </option>
+      ))}
+    </SelectField>
+  );
+};
+
 export const ActivitiesSection = ({ dialog, languages, errors, onChange }: DialogSectionProps) => (
   <Section title="Aktiviteter" count={dialog.activities?.length ?? 0} errorCount={countErrors(errors, 'activities')}>
     <RepeatableItems
@@ -587,7 +619,11 @@ export const ActivitiesSection = ({ dialog, languages, errors, onChange }: Dialo
             value={activity.type}
             options={ACTIVITY_TYPES}
             onChange={(type) =>
-              update({ type, description: type === 'Information' ? activity.description : undefined })
+              update({
+                type,
+                description: type === 'Information' ? activity.description : undefined,
+                transmissionId: type === 'TransmissionOpened' ? activity.transmissionId : undefined,
+              })
             }
           />
           <ActorFields
@@ -596,6 +632,14 @@ export const ActivitiesSection = ({ dialog, languages, errors, onChange }: Dialo
             actor={activity.performedBy}
             onChange={(performedBy) => update({ performedBy })}
           />
+          {activity.type === 'TransmissionOpened' && (
+            <TransmissionField
+              path={`${itemPath}.transmissionId`}
+              value={activity.transmissionId}
+              transmissions={dialog.transmissions ?? []}
+              onChange={(transmissionId) => update({ transmissionId })}
+            />
+          )}
           {activity.type === 'Information' && (
             <LocalizedField
               label="Beskrivelse"
@@ -686,6 +730,7 @@ export const TransmissionsSection = ({ dialog, languages, errors, onChange }: Di
       path="transmissions"
       items={dialog.transmissions ?? []}
       createItem={(): Transmission => ({
+        id: createUuidV7(),
         type: 'Information',
         sender: { actorType: 'ServiceOwner' },
         content: { title: { value: [] } },
