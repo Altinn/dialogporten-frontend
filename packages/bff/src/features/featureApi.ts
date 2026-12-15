@@ -4,7 +4,7 @@ import type { load } from '@azure/app-configuration-provider';
 import { ConfigurationMapFeatureFlagProvider, FeatureManager } from '@microsoft/feature-management';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
-import { type AppConfigSettings, startAppConfig } from './appConfig.ts';
+import { type AppConfigSettings, createFailureLog, startAppConfig } from './appConfig.ts';
 import { type FeatureFlagDefinition, type FeatureFlagValue, featureFlagDefinitions } from './featureFlagDefinitions.ts';
 
 const definitions: readonly FeatureFlagDefinition[] = featureFlagDefinitions;
@@ -21,6 +21,10 @@ const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
   let featureManager: FeatureManager | undefined;
   let appConfig: Awaited<ReturnType<typeof load>> | undefined;
   let refreshTimer: ReturnType<typeof setInterval> | undefined;
+  const refreshLog = createFailureLog(
+    'Failed to refresh feature flags from Azure App Configuration',
+    'Refreshed feature flags from Azure App Configuration after failed attempts',
+  );
 
   const stopLoading = await startAppConfig(
     opts,
@@ -46,9 +50,7 @@ const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
       featureManager = new FeatureManager(featureProvider);
       appConfig = loaded;
       refreshTimer = setInterval(() => {
-        loaded.refresh().catch((err) => {
-          logger.warn({ err }, 'Failed to refresh feature flags from Azure App Configuration');
-        });
+        loaded.refresh().then(refreshLog.succeeded, refreshLog.failed);
       }, 10_000);
     },
   );
@@ -62,7 +64,7 @@ const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
 
     try {
       if (!featureManager && !appConfig) {
-        logger.warn('Feature manager not initialized, returning defaults');
+        logger.debug('Feature flags not loaded from App Configuration, returning defaults');
         return reply.status(200).send(result);
       }
 

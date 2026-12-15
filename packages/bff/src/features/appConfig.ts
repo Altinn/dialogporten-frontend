@@ -13,8 +13,8 @@ type AppConfigOptions = Parameters<typeof load>[2];
 // Fails the initial load well inside Fastify's 10 s pluginTimeout, so the plugins can fall back to defaults
 // instead of failing startup. The provider otherwise retries for up to 100 s.
 const startupTimeoutInMs = 5_000;
-export const loadRetryIntervalInMs = 60_000;
-const logEveryNthLoadFailure = 10;
+const loadRetryIntervalInMs = 60_000;
+const logEveryNthFailure = 10;
 
 export const isAppConfigConfigured = ({ appConfigEndpoint, appConfigConnectionString }: AppConfigSettings): boolean =>
   Boolean(appConfigEndpoint || appConfigConnectionString);
@@ -33,6 +33,24 @@ export const loadAppConfig = (
   throw new Error('Azure App Configuration is not configured');
 };
 
+export const createFailureLog = (failureMessage: string, recoveryMessage: string) => {
+  let failures = 0;
+  return {
+    failed: (err: unknown) => {
+      failures += 1;
+      if (failures === 1 || failures % logEveryNthFailure === 0) {
+        logger.warn({ err, failures }, failureMessage);
+      }
+    },
+    succeeded: () => {
+      if (failures > 0) {
+        logger.info({ failures }, recoveryMessage);
+      }
+      failures = 0;
+    },
+  };
+};
+
 export const startAppConfig = async (
   settings: AppConfigSettings,
   options: AppConfigOptions,
@@ -40,37 +58,46 @@ export const startAppConfig = async (
   onLoaded: (appConfig: AzureAppConfiguration) => void,
 ): Promise<() => void> => {
   if (!isAppConfigConfigured(settings)) {
+    logger.info(`Azure App Configuration is not configured, serving default ${name}`);
     return () => {};
   }
 
-  let failures = 0;
+  let stopped = false;
+  let retryTimer: ReturnType<typeof setInterval> | undefined;
+  const loadLog = createFailureLog(
+    `Failed to load ${name} from Azure App Configuration, serving defaults and retrying every ${loadRetryIntervalInMs / 1000} s`,
+    `Loaded ${name} from Azure App Configuration after failed attempts`,
+  );
+
   const attempt = async (): Promise<boolean> => {
+    let appConfig: AzureAppConfiguration;
     try {
-      onLoaded(await loadAppConfig(settings, options));
-      if (failures > 0) {
-        logger.info({ failures }, `Loaded ${name} from Azure App Configuration after failed attempts`);
-      }
-      return true;
+      appConfig = await loadAppConfig(settings, options);
     } catch (err) {
-      failures += 1;
-      if (failures === 1 || failures % logEveryNthLoadFailure === 0) {
-        logger.warn(
-          { err, failures },
-          `Failed to load ${name} from Azure App Configuration, serving defaults and retrying every ${loadRetryIntervalInMs / 1000} s`,
-        );
-      }
+      loadLog.failed(err);
       return false;
     }
+    if (stopped) {
+      return true;
+    }
+    loadLog.succeeded();
+    try {
+      onLoaded(appConfig);
+    } catch (err) {
+      logger.error({ err }, `Failed to apply ${name} from Azure App Configuration`);
+    }
+    return true;
   };
 
-  if (await attempt()) {
-    return () => {};
+  if (!(await attempt())) {
+    retryTimer = setInterval(async () => {
+      if (await attempt()) {
+        clearInterval(retryTimer);
+      }
+    }, loadRetryIntervalInMs);
   }
-
-  const retryTimer = setInterval(async () => {
-    if (await attempt()) {
-      clearInterval(retryTimer);
-    }
-  }, loadRetryIntervalInMs);
-  return () => clearInterval(retryTimer);
+  return () => {
+    stopped = true;
+    clearInterval(retryTimer);
+  };
 };

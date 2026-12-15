@@ -1,4 +1,5 @@
 import { clearInterval, setInterval } from 'node:timers';
+import { FeatureManager } from '@microsoft/feature-management';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import featureApi from '../src/features/featureApi.ts';
@@ -93,6 +94,34 @@ describe('/api/features', () => {
     expect(clearInterval).toHaveBeenCalledWith('retry-timer');
     const response = await server.inject({ method: 'GET', url: '/api/features' });
     expect(response.json()).toMatchObject({ 'test.enabledInAzure': true, 'test.list': ['digdir', 'skd'] });
+  });
+
+  it('clears the retry timer on close', async () => {
+    loadMock.mockRejectedValue(new Error('Failed to load.'));
+    vi.mocked(setInterval).mockReturnValueOnce('retry-timer' as unknown as ReturnType<typeof setInterval>);
+
+    await start('', 'https://example.azconfig.io');
+    await server.close();
+
+    expect(clearInterval).toHaveBeenCalledWith('retry-timer');
+  });
+
+  it('does not start refreshing when a retried load completes after close', async () => {
+    let resolveLoad: (value: unknown) => void = () => {};
+    loadMock
+      .mockRejectedValueOnce(new Error('Failed to load.'))
+      .mockReturnValueOnce(new Promise((resolve) => (resolveLoad = resolve)));
+
+    await start('', 'https://example.azconfig.io');
+    const [retryTick] = vi.mocked(setInterval).mock.calls[0];
+    const retry = (retryTick as () => Promise<void>)();
+    await server.close();
+    resolveLoad({ get: (key: string) => azureValues[key], refresh: vi.fn() });
+    await retry;
+
+    expect(loadMock).toHaveBeenCalledTimes(2);
+    expect(setInterval).toHaveBeenCalledTimes(1);
+    expect(FeatureManager).not.toHaveBeenCalled();
   });
 
   it('keeps serving when a scheduled refresh fails', async () => {

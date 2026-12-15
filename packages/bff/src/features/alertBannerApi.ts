@@ -3,7 +3,7 @@ import { logger } from '@altinn/dialogporten-node-logger';
 import type { load } from '@azure/app-configuration-provider';
 import type { FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
-import { type AppConfigSettings, startAppConfig } from './appConfig.ts';
+import { type AppConfigSettings, createFailureLog, startAppConfig } from './appConfig.ts';
 
 interface AlertBannerLink {
   url?: string;
@@ -101,6 +101,10 @@ function readAlertBannerContent(appConfig: Awaited<ReturnType<typeof load>>): Al
 const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
   let alertBannerContent: AlertBannerResponse | undefined;
   let refreshTimer: ReturnType<typeof setInterval> | undefined;
+  const refreshLog = createFailureLog(
+    'Failed to refresh alert banner content from Azure App Configuration',
+    'Refreshed alert banner content from Azure App Configuration after failed attempts',
+  );
 
   const stopLoading = await startAppConfig(
     opts,
@@ -118,9 +122,7 @@ const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
         alertBannerContent = readAlertBannerContent(appConfig);
       });
       refreshTimer = setInterval(() => {
-        appConfig.refresh().catch((err) => {
-          logger.warn({ err }, 'Failed to refresh alert banner content from Azure App Configuration');
-        });
+        appConfig.refresh().then(refreshLog.succeeded, refreshLog.failed);
       }, 10_000);
     },
   );
@@ -131,7 +133,7 @@ const plugin: FastifyPluginAsync<AppConfigSettings> = async (fastify, opts) => {
 
   fastify.get('/api/alert-banner', async (_request, reply) => {
     if (!alertBannerContent) {
-      logger.warn('Alert banner content not loaded from App Configuration, returning empty result');
+      logger.debug('Alert banner content not loaded from App Configuration, returning empty result');
       return reply.status(200).send({ ...defaultAlertBannerContent });
     }
     return reply.status(200).send(alertBannerContent);

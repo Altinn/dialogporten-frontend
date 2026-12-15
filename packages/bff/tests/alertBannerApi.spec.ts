@@ -13,7 +13,7 @@ vi.mock('@azure/identity', () => ({
 }));
 
 vi.mock('@altinn/dialogporten-node-logger', () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
 const connectionString = 'Endpoint=https://example.azconfig.io;Id=test;Secret=test';
