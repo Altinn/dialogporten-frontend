@@ -122,6 +122,55 @@ describe('validateCreateDialog', () => {
     expect(errors.map(({ path }) => path)).toEqual(['activities.0.transmissionId']);
   });
 
+  it('requires a transmission on TransmissionOpened activities', () => {
+    const { errors } = validateCreateDialog({
+      ...validDialog,
+      activities: [{ type: 'TransmissionOpened', performedBy: { actorType: 'ServiceOwner' } }],
+    });
+    expect(errors).toEqual([{ path: 'activities.0.transmissionId', message: 'Velg en forsendelse.' }]);
+  });
+
+  it('rejects a transmission that is related to itself', () => {
+    const id = '01913cd5-784f-7d3b-abef-4c77b1f0972d';
+    const { errors } = validateCreateDialog({
+      ...validDialog,
+      transmissions: [
+        {
+          id,
+          relatedTransmissionId: id,
+          type: 'Information',
+          sender: { actorType: 'ServiceOwner' },
+          content: { title: { value: nb('Forsendelse') } },
+        },
+      ],
+    });
+    expect(errors).toEqual([{ path: 'transmissions.0.relatedTransmissionId', message: 'Kan ikke peke på seg selv.' }]);
+  });
+
+  it('only allows a transmission on TransmissionOpened activities', () => {
+    const { errors } = validateCreateDialog({
+      ...validDialog,
+      transmissions: [
+        {
+          id: '01913cd5-784f-7d3b-abef-4c77b1f0972d',
+          type: 'Information',
+          sender: { actorType: 'ServiceOwner' },
+          content: { title: { value: nb('Forsendelse') } },
+        },
+      ],
+      activities: [
+        {
+          type: 'DialogOpened',
+          performedBy: { actorType: 'ServiceOwner' },
+          transmissionId: '01913cd5-784f-7d3b-abef-4c77b1f0972d',
+        },
+      ],
+    });
+    expect(errors).toEqual([
+      { path: 'activities.0.transmissionId', message: 'Kan bare settes på type TransmissionOpened.' },
+    ]);
+  });
+
   it('only allows a description on Information activities', () => {
     const { errors } = validateCreateDialog({
       ...validDialog,
