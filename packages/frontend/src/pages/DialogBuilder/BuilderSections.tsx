@@ -40,6 +40,7 @@ import {
 } from './dialogSchema.ts';
 import { LocalizedField } from './LocalizedField.tsx';
 import { RepeatableItems } from './RepeatableItems.tsx';
+import { createUuidV7 } from './uuidV7.ts';
 
 const DEFAULT_ATTACHMENT_MEDIA_TYPE = 'application/pdf';
 const LINK_MEDIA_TYPE = 'text/html';
@@ -569,6 +570,42 @@ const ActorFields = ({ label, path, actor, onChange }: ActorFieldsProps) => (
   </>
 );
 
+interface TransmissionFieldProps {
+  required?: boolean;
+  path: string;
+  value: string | null | undefined;
+  transmissions: Transmission[];
+  excludeId?: string | null;
+  onChange: (value: string) => void;
+}
+
+const TransmissionField = ({ required, path, value, transmissions, excludeId, onChange }: TransmissionFieldProps) => {
+  const options = transmissions.flatMap(({ id, content }, index) =>
+    id && id !== excludeId
+      ? [{ id, label: withDetail(getNbValue(content.title.value), `forsendelse ${index + 1}`) }]
+      : [],
+  );
+  const emptyLabel = required ? 'Velg forsendelse' : 'Ingen';
+
+  return (
+    <SelectField
+      label="Relatert forsendelse"
+      data-path={path}
+      required={required}
+      size="sm"
+      value={value ?? ''}
+      onChange={(event: ChangeEvent<HTMLSelectElement>) => onChange(event.target.value)}
+    >
+      <option value="">{emptyLabel}</option>
+      {options.map(({ id, label }) => (
+        <option key={id} value={id}>
+          {label}
+        </option>
+      ))}
+    </SelectField>
+  );
+};
+
 export const ActivitiesSection = ({ dialog, languages, errors, onChange }: DialogSectionProps) => (
   <Section title="Aktiviteter" count={dialog.activities?.length ?? 0} errorCount={countErrors(errors, 'activities')}>
     <RepeatableItems
@@ -587,7 +624,11 @@ export const ActivitiesSection = ({ dialog, languages, errors, onChange }: Dialo
             value={activity.type}
             options={ACTIVITY_TYPES}
             onChange={(type) =>
-              update({ type, description: type === 'Information' ? activity.description : undefined })
+              update({
+                type,
+                description: type === 'Information' ? activity.description : undefined,
+                transmissionId: type === 'TransmissionOpened' ? activity.transmissionId : undefined,
+              })
             }
           />
           <ActorFields
@@ -596,6 +637,15 @@ export const ActivitiesSection = ({ dialog, languages, errors, onChange }: Dialo
             actor={activity.performedBy}
             onChange={(performedBy) => update({ performedBy })}
           />
+          {activity.type === 'TransmissionOpened' && (
+            <TransmissionField
+              required
+              path={`${itemPath}.transmissionId`}
+              value={activity.transmissionId}
+              transmissions={dialog.transmissions ?? []}
+              onChange={(transmissionId) => update({ transmissionId })}
+            />
+          )}
           {activity.type === 'Information' && (
             <LocalizedField
               label="Beskrivelse"
@@ -674,6 +724,34 @@ const getTransmissionTitle = ({ content, attachments, navigationalActions }: Tra
   return counts ? withDetail(title, counts) : title;
 };
 
+interface OpenedSwitchProps {
+  transmissionId: string;
+  activities: Activity[];
+  onChange: (activities: Activity[]) => void;
+}
+
+const OpenedSwitch = ({ transmissionId, activities, onChange }: OpenedSwitchProps) => {
+  const otherActivities = activities.filter(
+    (activity) => activity.type !== 'TransmissionOpened' || activity.transmissionId !== transmissionId,
+  );
+  const isOpened = otherActivities.length < activities.length;
+  const openedActivity: Activity = {
+    type: 'TransmissionOpened',
+    performedBy: { actorType: 'PartyRepresentative', actorName: 'Kari Nordmann' },
+    transmissionId,
+  };
+  const setOpened = (opened: boolean) => onChange(opened ? [...otherActivities, openedActivity] : otherActivities);
+
+  return (
+    <Switch
+      label="Brukeren har åpnet forsendelsen (legger til ny aktivitet)"
+      size="sm"
+      checked={isOpened}
+      onChange={(event: ChangeEvent<HTMLInputElement>) => setOpened(event.target.checked)}
+    />
+  );
+};
+
 export const TransmissionsSection = ({ dialog, languages, errors, onChange }: DialogSectionProps) => (
   <Section
     title="Forsendelser og navigasjonshandlinger"
@@ -686,6 +764,7 @@ export const TransmissionsSection = ({ dialog, languages, errors, onChange }: Di
       path="transmissions"
       items={dialog.transmissions ?? []}
       createItem={(): Transmission => ({
+        id: createUuidV7(),
         type: 'Information',
         sender: { actorType: 'ServiceOwner' },
         content: { title: { value: [] } },
@@ -741,6 +820,20 @@ export const TransmissionsSection = ({ dialog, languages, errors, onChange }: Di
                 })
               }
             />
+            <TransmissionField
+              path={`${itemPath}.relatedTransmissionId`}
+              value={transmission.relatedTransmissionId}
+              transmissions={dialog.transmissions ?? []}
+              excludeId={transmission.id}
+              onChange={(relatedTransmissionId) => update({ relatedTransmissionId })}
+            />
+            {transmission.id && (
+              <OpenedSwitch
+                transmissionId={transmission.id}
+                activities={dialog.activities ?? []}
+                onChange={(activities) => onChange({ ...dialog, activities })}
+              />
+            )}
             <AuthorizationFields
               path={`${itemPath}.authorizationContext`}
               context={transmission.authorizationContext}
