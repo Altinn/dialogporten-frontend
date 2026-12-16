@@ -20,6 +20,7 @@ import type { InboxViewType } from '../../api/hooks/useDialogs.tsx';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 import { useFormat } from '../../i18n/useDateFnsLocale.tsx';
 import { useGlobalState } from '../../useGlobalState.ts';
+import { getClockFormatString } from '../../utils/date.ts';
 import { useDialogActions } from '../DialogDetailsPage/useDialogActions.tsx';
 import { getDueAtProps } from './dueAt.ts';
 import type { CurrentSeenByLog } from './Inbox.tsx';
@@ -229,8 +230,7 @@ const useGroupedDialogs = ({
     onScopeChange,
   });
 
-  const clockPrefix = t('word.clock_prefix');
-  const formatString = `do MMMM yyyy ${clockPrefix ? `'${clockPrefix}' ` : ''}HH.mm`;
+  const formatString = getClockFormatString();
 
   const onToggleBulkId = useCallback(
     (id: string) => {

@@ -39,6 +39,7 @@ import {
   getAttachmentState,
   mediaTypeToExt,
 } from '../../utils/attachments.ts';
+import { getClockFormatString } from '../../utils/date.ts';
 import { getSeenByLabel, getServiceOwnerLogo } from '../../utils/dialog.ts';
 import type { LabelAssignmentLog } from '../../utils/labelAssignmentLogs.tsx';
 import type { NotificationLog } from '../../utils/notificationLogs.tsx';
@@ -319,8 +320,7 @@ export function mapDialogToInboxItem({
   if (!item) {
     return undefined;
   }
-  const clockPrefix = t('word.clock_prefix');
-  const formatString = `do MMMM yyyy ${clockPrefix ? `'${clockPrefix}' ` : ''}HH.mm`;
+  const formatString = getClockFormatString();
   const titleObj = item?.content?.title?.value;
   const additionalInfoObj = item?.content?.additionalInfo?.value;
   const summaryObj = item?.content?.summary?.value;
