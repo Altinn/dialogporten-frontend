@@ -13,8 +13,6 @@ minimumReleaseAgeExclude:
   # Renovate security update: astro@7.3.3 || 7.4.7
   - astro@7.3.3 || 7.4.7
 trustPolicy: no-downgrade
-trustPolicyExclude:
-  - semver@6.3.1
 
 catalog:
   "@graphql-tools/stitch": 10.3.1
