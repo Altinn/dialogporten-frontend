@@ -24,9 +24,11 @@ Open `/dialog-builder`. There is no menu entry.
 
 ### Activities for a transmission
 
-A `TransmissionOpened` activity has the field **Forsendelse**, which lists the dialog's transmissions. Dialogporten only accepts `transmissionId` on this activity type, and requires it there. Transmissions added in the builder get a UUIDv7 `id`, which Dialogporten requires when the service owner sets the id. A pasted transmission without an `id` is not listed until you give it one.
+A `TransmissionOpened` activity has the field **Relatert forsendelse**, which lists the dialog's transmissions. Dialogporten only accepts `transmissionId` on this activity type, and requires it there. Transmissions added in the builder get a UUIDv7 `id`, which Dialogporten requires when the service owner sets the id. A pasted transmission without an `id` is not listed until you give it one.
 
-The switch **Brukeren har åpnet forsendelsen (legger til ny aktivitet)** on a transmission is a shortcut: it adds a `TransmissionOpened` activity for that transmission, performed by *Kari Nordmann*, and removes it again. It is on whenever such an activity exists, so it also matches pasted JSON.
+The switch **Brukeren har åpnet forsendelsen (legger til ny aktivitet)** on a transmission is a shortcut: it adds a `TransmissionOpened` activity for that transmission, performed by *Kari Nordmann*, and removes it again. It is on whenever such an activity exists, so it also matches pasted JSON. A transmission without this activity is shown as unread.
+
+The field **Relatert forsendelse** sets `relatedTransmissionId`. Related transmissions are shown together as one thread in the preview. A transmission cannot be related to itself.
 
 ## Differences from a real dialog
 

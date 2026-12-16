@@ -571,27 +571,32 @@ const ActorFields = ({ label, path, actor, onChange }: ActorFieldsProps) => (
 );
 
 interface TransmissionFieldProps {
+  required?: boolean;
   path: string;
   value: string | null | undefined;
   transmissions: Transmission[];
-  onChange: (value: string | undefined) => void;
+  excludeId?: string | null;
+  onChange: (value: string) => void;
 }
 
-const TransmissionField = ({ path, value, transmissions, onChange }: TransmissionFieldProps) => {
+const TransmissionField = ({ required, path, value, transmissions, excludeId, onChange }: TransmissionFieldProps) => {
   const options = transmissions.flatMap(({ id, content }, index) =>
-    id ? [{ id, label: withDetail(getNbValue(content.title.value), `forsendelse ${index + 1}`) }] : [],
+    id && id !== excludeId
+      ? [{ id, label: withDetail(getNbValue(content.title.value), `forsendelse ${index + 1}`) }]
+      : [],
   );
+  const emptyLabel = required ? 'Velg forsendelse' : 'Ingen';
 
   return (
     <SelectField
-      label="Forsendelse"
+      label="Relatert forsendelse"
       data-path={path}
-      required
+      required={required}
       size="sm"
       value={value ?? ''}
-      onChange={(event: ChangeEvent<HTMLSelectElement>) => onChange(event.target.value || undefined)}
+      onChange={(event: ChangeEvent<HTMLSelectElement>) => onChange(event.target.value)}
     >
-      <option value="">Velg forsendelse</option>
+      <option value="">{emptyLabel}</option>
       {options.map(({ id, label }) => (
         <option key={id} value={id}>
           {label}
@@ -634,6 +639,7 @@ export const ActivitiesSection = ({ dialog, languages, errors, onChange }: Dialo
           />
           {activity.type === 'TransmissionOpened' && (
             <TransmissionField
+              required
               path={`${itemPath}.transmissionId`}
               value={activity.transmissionId}
               transmissions={dialog.transmissions ?? []}
@@ -813,6 +819,13 @@ export const TransmissionsSection = ({ dialog, languages, errors, onChange }: Di
                   contentReference: { value, mediaType: content.contentReference?.mediaType ?? EMBED_MEDIA_TYPES[0] },
                 })
               }
+            />
+            <TransmissionField
+              path={`${itemPath}.relatedTransmissionId`}
+              value={transmission.relatedTransmissionId}
+              transmissions={dialog.transmissions ?? []}
+              excludeId={transmission.id}
+              onChange={(relatedTransmissionId) => update({ relatedTransmissionId })}
             />
             {transmission.id && (
               <OpenedSwitch

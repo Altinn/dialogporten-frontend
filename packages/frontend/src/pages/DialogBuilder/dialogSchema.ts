@@ -301,8 +301,13 @@ const checkDialogRules = (dialog: PreviewDialog): ValidationIssue[] => {
   }
 
   const transmissionIds = new Set(dialog.transmissions?.map((transmission) => transmission.id));
-  dialog.transmissions?.forEach(({ relatedTransmissionId }, index) => {
-    if (relatedTransmissionId && !transmissionIds.has(relatedTransmissionId)) {
+  dialog.transmissions?.forEach(({ id, relatedTransmissionId }, index) => {
+    if (relatedTransmissionId && relatedTransmissionId === id) {
+      issues.push({
+        path: `transmissions.${index}.relatedTransmissionId`,
+        message: 'Kan ikke peke på seg selv.',
+      });
+    } else if (relatedTransmissionId && !transmissionIds.has(relatedTransmissionId)) {
       issues.push({
         path: `transmissions.${index}.relatedTransmissionId`,
         message: 'Må peke på en forsendelse i dialogen.',

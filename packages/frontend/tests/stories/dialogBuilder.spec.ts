@@ -298,6 +298,39 @@ test.describe('Dialog builder', () => {
     await expect(page.getByRole('dialog')).toContainText('Kari Nordmann');
   });
 
+  test('groups a transmission with the one it is related to', async ({ page }) => {
+    const getThread = () =>
+      page
+        .locator('li')
+        .filter({ has: page.getByRole('heading', { name: 'Svar på søknad' }) })
+        .filter({ has: page.getByRole('heading', { name: 'Ettersendt dokumentasjon' }) });
+
+    await openFilledBuilder(page);
+    await openDetails(page, /^Forsendelser/);
+    await page.getByRole('button', { name: 'Legg til forsendelse' }).click();
+    await getField(page, 'transmissions.1.content.title').fill('Ettersendt dokumentasjon');
+    await expect(getField(page, 'transmissions.1.relatedTransmissionId').locator('option')).toHaveText([
+      'Ingen',
+      'Svar på søknad (forsendelse 1)',
+    ]);
+
+    await getPreviewButton(page).click();
+    await expect(page.getByRole('heading', { name: 'Ettersendt dokumentasjon' })).toBeVisible();
+    await expect(getThread()).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Tilbake' }).click();
+    await openDetails(page, /^Forsendelser/);
+    await openDetails(page, /^Forsendelse 2/);
+    await getField(page, 'transmissions.1.relatedTransmissionId').selectOption({
+      label: 'Svar på søknad (forsendelse 1)',
+    });
+    await expect(getOutput(page).getByText('Ingen feil funnet')).toBeVisible();
+    await expect(getOutput(page)).toContainText('"relatedTransmissionId"');
+
+    await getPreviewButton(page).click();
+    await expect(getThread()).toHaveCount(1);
+  });
+
   test('shows where navigational actions are added', async ({ page }) => {
     await page.goto(builderURL);
     await openDetails(page, /^Forsendelser og navigasjonshandlinger/);
