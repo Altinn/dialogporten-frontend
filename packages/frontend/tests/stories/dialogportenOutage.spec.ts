@@ -1,5 +1,4 @@
 import { errors, expect, type Page, test } from '@playwright/test';
-import { MAINTENANCE_ERROR_MESSAGE } from '../../src/api/outage/dialogportenOutage';
 import { dialogs } from '../../src/mocks/data/base/dialogs';
 import { features } from '../../src/mocks/data/base/features';
 import { toDialogById } from '../../src/mocks/data/base/helper';
@@ -101,7 +100,7 @@ async function mockDialogportenMaintenance(page: Page, { fallbackEnabled = true 
       {
         message: 'Upstream GraphQL request failed: Request failed with status code 503',
         path: ['parties'],
-        extensions: { dialogporten: { status: 503, retryAfter: '1', error: MAINTENANCE_ERROR_MESSAGE } },
+        extensions: { dialogporten: { status: 503, retryAfter: '1', maintenance: 'true' } },
       },
     ],
   };

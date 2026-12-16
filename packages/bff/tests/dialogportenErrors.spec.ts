@@ -19,12 +19,16 @@ vi.mock('../src/graphql/organizations/service.ts', async (importOriginal) => ({
 
 type UpstreamReply = { status: number; headers?: Record<string, string>; body?: string } | 'drop' | 'hang';
 
-const MAINTENANCE_ERROR = 'Service temporarily unavailable for maintenance. Please try again later.';
+const MAINTENANCE_BODY = JSON.stringify({
+  error: 'Service temporarily unavailable for maintenance. Please try again later.',
+});
 
-const maintenanceReply = (headers: Record<string, string> = {}): UpstreamReply => ({
+const MAINTENANCE_DETAILS = { status: 503, retryAfter: '300', maintenance: 'true' };
+
+const maintenanceReply = (): UpstreamReply => ({
   status: 503,
-  headers: { 'content-type': 'application/json', 'retry-after': '300', ...headers },
-  body: JSON.stringify({ error: MAINTENANCE_ERROR }),
+  headers: { 'content-type': 'application/json', 'retry-after': '300', 'Dialogporten-Maintenance': 'true' },
+  body: MAINTENANCE_BODY,
 });
 
 const jsonReply = (status: number, body: unknown): UpstreamReply => ({
@@ -104,7 +108,7 @@ describe.each([
     message: 'Failed to retrieve service resources from Dialogporten',
   },
 ])('$callPath', ({ query, field, message }) => {
-  it('forwards the status, Retry-After and error text of a maintenance response', async () => {
+  it('forwards the status, Retry-After and Dialogporten-Maintenance header of a maintenance response', async () => {
     upstreamReply = maintenanceReply();
 
     const { statusCode, body } = await postGraphql(query);
@@ -114,22 +118,24 @@ describe.each([
       expect.objectContaining({
         message,
         path: [field],
-        extensions: { dialogporten: { status: 503, retryAfter: '300', error: MAINTENANCE_ERROR } },
+        extensions: { dialogporten: MAINTENANCE_DETAILS },
       }),
     ]);
   });
 
-  it('preserves the Dialogporten-Maintenance marker as sent', async () => {
-    upstreamReply = maintenanceReply({ 'Dialogporten-Maintenance': 'true' });
+  it('does not forward the response body', async () => {
+    upstreamReply = {
+      status: 503,
+      headers: { 'content-type': 'application/json', 'retry-after': '300' },
+      body: MAINTENANCE_BODY,
+    };
 
     const { body } = await postGraphql(query);
 
-    expect(body.errors[0].extensions).toEqual({
-      dialogporten: { status: 503, retryAfter: '300', error: MAINTENANCE_ERROR, maintenance: 'true' },
-    });
+    expect(body.errors[0].extensions).toEqual({ dialogporten: { status: 503, retryAfter: '300' } });
   });
 
-  it('forwards only the status of a 503 without Retry-After, marker or error body', async () => {
+  it('forwards only the status of a 503 without Retry-After or Dialogporten-Maintenance', async () => {
     upstreamReply = { status: 503, headers: { 'content-type': 'text/plain' }, body: 'Service Unavailable' };
 
     const { body } = await postGraphql(query);
@@ -137,7 +143,7 @@ describe.each([
     expect(body.errors[0].extensions).toEqual({ dialogporten: { status: 503 } });
   });
 
-  it('leaves out an error value that is not a string', async () => {
+  it('forwards the status of other upstream errors', async () => {
     upstreamReply = jsonReply(502, { error: { code: 'BadGateway', detail: 'internal' } });
 
     const { body } = await postGraphql(query);
@@ -153,7 +159,6 @@ describe.each([
         'retry-after': '300',
         'Dialogporten-Maintenance': 'x'.repeat(MAX_FORWARDED_VALUE_LENGTH + 1),
       },
-      body: JSON.stringify({ error: 'x'.repeat(MAX_FORWARDED_VALUE_LENGTH + 1) }),
     };
 
     const { body } = await postGraphql(query);
@@ -182,7 +187,7 @@ describe('a query that also requests a local field', () => {
     expect(body.errors).toEqual([
       expect.objectContaining({
         path: ['DPServiceResourcesList'],
-        extensions: { dialogporten: { status: 503, retryAfter: '300', error: MAINTENANCE_ERROR } },
+        extensions: { dialogporten: MAINTENANCE_DETAILS },
       }),
     ]);
   });
@@ -197,7 +202,7 @@ describe('a query that also requests a local field', () => {
     expect(body.errors).toEqual([
       expect.objectContaining({
         path: ['parties'],
-        extensions: { dialogporten: { status: 503, retryAfter: '300', error: MAINTENANCE_ERROR } },
+        extensions: { dialogporten: MAINTENANCE_DETAILS },
       }),
     ]);
   });
@@ -241,11 +246,11 @@ describe('getDialogportenErrorDetails', () => {
     const err = new AxiosError('Request failed', AxiosError.ERR_BAD_RESPONSE, undefined, undefined, {
       status: 503,
       statusText: '',
-      headers: new AxiosHeaders(),
-      data: { error: atCap },
+      headers: new AxiosHeaders({ 'retry-after': atCap }),
+      data: {},
       config: { headers: new AxiosHeaders() },
     });
 
-    expect(getDialogportenErrorDetails(err)).toEqual({ status: 503, error: atCap });
+    expect(getDialogportenErrorDetails(err)).toEqual({ status: 503, retryAfter: atCap });
   });
 });

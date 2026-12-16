@@ -2,7 +2,6 @@ import { QueryClient } from '@tanstack/react-query';
 import { ClientError } from 'graphql-request';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
-import { MAINTENANCE_ERROR_MESSAGE } from './dialogportenOutage.ts';
 import { getCurrentOutage, startDialogportenOutageMonitor } from './dialogportenOutageMonitor.ts';
 
 const dialogportenError = (details: Record<string, unknown>) =>
@@ -15,8 +14,7 @@ const dialogportenError = (details: Record<string, unknown>) =>
     { query: 'query' },
   );
 
-const maintenance = (retryAfter: string) =>
-  dialogportenError({ status: 503, retryAfter, error: MAINTENANCE_ERROR_MESSAGE });
+const maintenance = (retryAfter: string) => dialogportenError({ status: 503, retryAfter, maintenance: 'true' });
 
 const setup = ({ startMonitor = true } = {}) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

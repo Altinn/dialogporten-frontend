@@ -4,7 +4,6 @@ import {
   getDialogportenOutage,
   getPartiesOutage,
   getRecoveryCheckDelay,
-  MAINTENANCE_ERROR_MESSAGE,
   parseRetryAfter,
 } from './dialogportenOutage.ts';
 
@@ -19,25 +18,30 @@ const clientError = (...extensions: (Record<string, unknown> | undefined)[]) =>
   );
 
 describe('getDialogportenOutage', () => {
-  it('treats the known maintenance response as maintenance', () => {
-    const error = clientError({ dialogporten: { status: 503, retryAfter: '300', error: MAINTENANCE_ERROR_MESSAGE } });
+  it('treats the Dialogporten-Maintenance header as maintenance', () => {
+    const error = clientError({ dialogporten: { status: 503, retryAfter: '300', maintenance: 'true' } });
     expect(getDialogportenOutage(error)).toEqual({ kind: 'maintenance', retryAfter: '300' });
   });
 
-  it('treats an explicit maintenance marker as maintenance', () => {
-    const error = clientError({ dialogporten: { status: 503, maintenance: 'true' } });
-    expect(getDialogportenOutage(error)).toEqual({ kind: 'maintenance', retryAfter: undefined });
+  it('treats a 503 without the header as a general outage', () => {
+    const error = clientError({ dialogporten: { status: 503, retryAfter: '300' } });
+    expect(getDialogportenOutage(error)).toEqual({ kind: 'error', retryAfter: '300' });
   });
 
-  it('treats a 503 without a maintenance signal as a general outage', () => {
-    const error = clientError({ dialogporten: { status: 503, retryAfter: '30', error: 'Something else' } });
-    expect(getDialogportenOutage(error)).toEqual({ kind: 'error', retryAfter: '30' });
+  it('treats a header value other than true as a general outage', () => {
+    const error = clientError({ dialogporten: { status: 503, maintenance: 'false' } });
+    expect(getDialogportenOutage(error)).toEqual({ kind: 'error', retryAfter: undefined });
+  });
+
+  it('goes by the header, not the status', () => {
+    const error = clientError({ dialogporten: { status: 500, maintenance: 'true' } });
+    expect(getDialogportenOutage(error)).toEqual({ kind: 'maintenance', retryAfter: undefined });
   });
 
   it('prefers the maintenance details when several fields fail', () => {
     const error = clientError(
       { dialogporten: { status: 503 } },
-      { dialogporten: { status: 503, retryAfter: '300', error: MAINTENANCE_ERROR_MESSAGE } },
+      { dialogporten: { status: 503, retryAfter: '300', maintenance: 'true' } },
     );
     expect(getDialogportenOutage(error)).toEqual({ kind: 'maintenance', retryAfter: '300' });
   });
@@ -57,8 +61,8 @@ describe('getPartiesOutage', () => {
     expect(getPartiesOutage(clientError({ dialogporten: { status: 500 } }))).toEqual({ kind: 'error' });
   });
 
-  it('keeps maintenance when parties fails with the maintenance response', () => {
-    const error = clientError({ dialogporten: { status: 503, retryAfter: '300', error: MAINTENANCE_ERROR_MESSAGE } });
+  it('keeps maintenance when parties fails with the maintenance header', () => {
+    const error = clientError({ dialogporten: { status: 503, retryAfter: '300', maintenance: 'true' } });
     expect(getPartiesOutage(error)).toEqual({ kind: 'maintenance', retryAfter: '300' });
   });
 });
