@@ -1,4 +1,4 @@
-FROM ghcr.io/altinn/altinn-platform/gh-runner:v0.11.1
+FROM ghcr.io/altinn/altinn-platform/gh-runner:v0.12.1
 
 ARG PLAYWRIGHT_VERSION
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
