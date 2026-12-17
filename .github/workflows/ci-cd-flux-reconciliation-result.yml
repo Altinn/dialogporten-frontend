@@ -1,0 +1,171 @@
+name: CI/CD Flux Reconciliation Result
+
+# Handles the rollout results that Flux sends from at23 (RFC 0019,
+# https://github.com/Altinn/altinn-platform/blob/main/rfcs/0019-flux-workflow-notifications.md),
+# configured in flux/syncroot/at23/arbeidsflate-flux-results.yaml of
+# Altinn/dialogporten-frontend-manifests. A failed rollout is reported to Slack.
+on:
+  repository_dispatch:
+    types:
+      - Kustomization/arbeidsflate-migration.product-arbeidsflate
+      - Kustomization/arbeidsflate-apps.product-arbeidsflate
+      - Kustomization/arbeidsflate-frontend.product-arbeidsflate
+      - OCIRepository/arbeidsflate-manifests.product-arbeidsflate
+
+# Unvalidated payload, only for display; the record job validates the event.
+run-name: >-
+  ${{ github.event.client_payload.metadata.environment }}:
+  ${{ github.event.client_payload.involvedObject.name }}
+  ${{ github.event.client_payload.severity == 'error' && 'failed' || 'succeeded' }}
+
+permissions: {}
+
+jobs:
+  record:
+    name: Record the Flux result
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      outcome: ${{ steps.result.outputs.outcome }}
+      environment: ${{ steps.result.outputs.environment }}
+      revision: ${{ steps.result.outputs.revision }}
+      event_json: ${{ steps.result.outputs.event_json }}
+    steps:
+      # Fails for any sender other than the Flux dispatch App and for events of other
+      # subscriptions, so a failed run means an unexpected event, not a failed rollout.
+      - name: Read the Flux result
+        id: result
+        uses: Altinn/altinn-platform/actions/flux/read-reconciliation-result@87cef267979cdabbe3b4a0b61744bbcf62987a35 # main
+        with:
+          expected_sender_id: 352877119 # dis-flux-dispatch[bot]
+          product: arbeidsflate
+          subscriptions: >-
+            [{"environment": "at23", "cluster": "dis-core-at23-aks", "namespace": "product-arbeidsflate",
+            "kustomization": "arbeidsflate-frontend", "oci_repository": "arbeidsflate-manifests"},
+            {"environment": "at23", "cluster": "dis-core-at23-aks", "namespace": "product-arbeidsflate",
+            "kustomization": "arbeidsflate-apps"},
+            {"environment": "at23", "cluster": "dis-core-at23-aks", "namespace": "product-arbeidsflate",
+            "kustomization": "arbeidsflate-migration"}]
+
+      - name: Record the result
+        env:
+          OUTCOME: ${{ steps.result.outputs.outcome }}
+          ENVIRONMENT: ${{ steps.result.outputs.environment }}
+          REVISION: ${{ steps.result.outputs.revision }}
+          EVENT_JSON: ${{ steps.result.outputs.event_json }}
+        run: |
+          resource=$(jq -r '"\(.involvedObject.kind)/\(.involvedObject.name)"' <<< "$EVENT_JSON")
+          origin=$(jq -r '.metadata.originRevision // empty' <<< "$EVENT_JSON")
+          {
+            echo "### ${OUTCOME}: ${resource} in ${ENVIRONMENT}"
+            echo
+            echo "- Artifact: \`${REVISION:-none}\`"
+            if [[ "$origin" =~ ^main/([0-9a-f]{40})$ ]]; then
+              commit="${BASH_REMATCH[1]}"
+              echo "- Manifests commit: [${commit:0:7}](https://github.com/Altinn/dialogporten-frontend-manifests/commit/${commit})"
+            fi
+            # The message is event text: keep it inside a code block.
+            echo
+            echo '```text'
+            jq -r '.message' <<< "$EVENT_JSON" | tr -d '`'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  report-failure:
+    name: Report the failed rollout
+    needs: record
+    if: needs.record.outputs.outcome == 'failed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    # One report at a time, so two reports of the same failure cannot both miss the key below.
+    concurrency:
+      group: flux-rollout-failure-slack
+      queue: max
+    env:
+      ENVIRONMENT: ${{ needs.record.outputs.environment }}
+      REVISION: ${{ needs.record.outputs.revision }}
+      EVENT_JSON: ${{ needs.record.outputs.event_json }}
+    steps:
+      - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      # Flux reports a stuck rollout again at every retry. Send one message per resource
+      # and artifact, or per resource and failure text when there is no artifact, as for a
+      # source error.
+      - name: Make the message key
+        id: key
+        run: |
+          resource=$(jq -r '"\(.involvedObject.kind)/\(.involvedObject.name)"' <<< "${EVENT_JSON}")
+          if [ -n "${REVISION}" ]; then
+            id=$(printf '%s' "${REVISION}" | sha256sum | cut -c1-16)
+          else
+            id=$(jq -r '"\(.reason) \(.message)"' <<< "${EVENT_JSON}" | sha256sum | cut -c1-16)
+          fi
+          echo "resource=${resource}" >> "$GITHUB_OUTPUT"
+          echo "key=flux-rollout-failure-${ENVIRONMENT}-${resource//\//-}-${id}" >> "$GITHUB_OUTPUT"
+
+      - name: Look for an earlier message
+        id: earlier
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .flux-rollout-failure
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+      - name: Write the Slack message
+        if: steps.earlier.outputs.cache-hit != 'true'
+        env:
+          RESOURCE: ${{ steps.key.outputs.resource }}
+          CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID_FOR_CI_CD_STATUS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Slack reads &, < and > as markup, even in a code block.
+          jq -n \
+            --arg channel "${CHANNEL_ID}" \
+            --arg environment "${ENVIRONMENT}" \
+            --arg resource "${RESOURCE}" \
+            --arg revision "${REVISION:-none}" \
+            --arg run_url "${RUN_URL}" \
+            --argjson event "${EVENT_JSON}" '
+            def escape: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+            {
+              channel: $channel,
+              text: "Arbeidsflate Flux rollout failed in \($environment): \($resource)",
+              attachments: [{
+                color: "#FF0000",
+                blocks: [
+                  {type: "header", text: {type: "plain_text", text: "Arbeidsflate Flux rollout failed in \($environment)"}},
+                  {type: "section", text: {type: "mrkdwn", text: (
+                    "*Resource:* \($resource)\n*Artifact:* \($revision)\n" +
+                    "*Reason:* \($event.reason)\n*Time:* \($event.timestamp)" | escape)}},
+                  {type: "section", text: {type: "mrkdwn", text: (
+                    "```" + ($event.message | gsub("`"; "") | escape | .[0:2900]) + "```")}},
+                  {type: "actions", elements: [
+                    {type: "button", text: {type: "plain_text", text: "View Run"}, url: $run_url}]}
+                ]
+              }]
+            }' > slack-payload.json
+
+      - name: Send the Slack message
+        if: steps.earlier.outputs.cache-hit != 'true'
+        uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
+        with:
+          errors: true
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload-file-path: slack-payload.json
+
+      - name: Remember the message
+        if: steps.earlier.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .flux-rollout-failure
+          date -u +%Y-%m-%dT%H:%M:%SZ > .flux-rollout-failure/sent-at
+
+      - name: Save the message key
+        if: steps.earlier.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .flux-rollout-failure
+          key: ${{ steps.key.outputs.key }}
