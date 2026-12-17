@@ -120,7 +120,7 @@ export const PartyDetails = ({
   if (type === 'person') {
     const settings = getPersonSettings(currentParty);
     return (
-      <Section spacing={3} color="person">
+      <Section spacing={6} color="person">
         {buttons && (
           <ButtonGroup size="sm">
             {buttons.map((button) => {
@@ -133,7 +133,12 @@ export const PartyDetails = ({
             })}
           </ButtonGroup>
         )}
-        {settings?.length > 0 && <SettingsList items={settings} variant="menu" />}
+        <Section spacing={2}>
+          <Heading as="h3" size="xs" weight="medium">
+            {t('parties.details.notifications_title')}
+          </Heading>
+          {settings?.length > 0 && <SettingsList items={settings} variant="menu" />}
+        </Section>
       </Section>
     );
   }
