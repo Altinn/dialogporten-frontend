@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Cluster, type ClusterOptions, Redis, type RedisOptions } from 'ioredis';
+import { logThrottled } from './throttledLog.ts';
 
 export type RedisClient = Redis | Cluster;
 
@@ -21,7 +22,7 @@ export const createRedisClient = (
     return new Redis(connectionString, { enableAutoPipelining: true });
   }
 
-  // The DIS cache ACL denies INFO, which the ready check sends.
+  // The DIS cache ACL denies INFO, which the per-node ready check sends.
   const redisOptions: RedisOptions = {
     username: clusterUsername || undefined,
     enableReadyCheck: false,
@@ -34,11 +35,23 @@ export const createRedisClient = (
     autoPipeliningIgnoredCommands: ['eval'],
     // While no node is reachable the cluster would queue commands until it reconnects, hanging requests during an outage.
     enableOfflineQueue: false,
+    // The cluster ready check runs after the slots refresh, while commands resumed by that refresh already hit the
+    // disabled offline queue. Without it the cluster is ready as soon as the slots are known.
+    enableReadyCheck: false,
     ...clusterOptions,
     redisOptions,
   });
 
   if (clusterPasswordFile) {
+    let lastPassword: string | undefined;
+    const readPassword = () => {
+      try {
+        lastPassword = readFileSync(clusterPasswordFile, 'utf8').trim();
+      } catch (error) {
+        logThrottled('warn', 'password-file', error, 'Could not read the Redis password file, using the last password');
+      }
+      return lastPassword;
+    };
     // ioredis copies the password value into every node's options, and slot refreshes duplicate those options.
     // Defining a getter on each node reads the mounted Secret on every connection, so a rotated password
     // is used without a restart even by nodes created before the rotation.
@@ -46,7 +59,7 @@ export const createRedisClient = (
       Object.defineProperty(node.options, 'password', {
         enumerable: true,
         configurable: true,
-        get: () => readFileSync(clusterPasswordFile, 'utf8').trim(),
+        get: readPassword,
       });
     });
   }

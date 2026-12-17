@@ -62,6 +62,7 @@ describe('createRedisClient', () => {
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(['connecting', 'reconnecting']).toContain(client.status);
     expect((client as Cluster).options.redisOptions?.commandTimeout).toBeGreaterThan(0);
+    expect((client as Cluster).options.enableReadyCheck).toBe(false);
   });
 
   it('reads the password file for every node connection, including nodes created before a rotation', async () => {
@@ -82,6 +83,27 @@ describe('createRedisClient', () => {
     expect(node.options.password).toBe('second');
     expect(node.duplicate().options.password).toBe('second');
     expect(pool.findOrCreate({ host: '127.0.0.1', port: 7001 }).options.password).toBe('second');
+  });
+});
+
+describe('password file errors', () => {
+  it('keeps the last password when the file cannot be read', async () => {
+    const passwordFile = join(dir, 'password');
+    await writeFile(passwordFile, 'first\n');
+    client = createRedisClient(
+      { ...baseConfig, clusterHost: 'valkey', clusterUsername: 'app', clusterPasswordFile: passwordFile },
+      { lazyConnect: true },
+    );
+    const pool = (client as unknown as { connectionPool: { findOrCreate: (node: object) => Redis } }).connectionPool;
+    const node = pool.findOrCreate({ host: '127.0.0.1', port: 7000 });
+    expect(node.options.password).toBe('first');
+
+    await rm(passwordFile);
+    expect(node.options.password).toBe('first');
+    expect(node.duplicate().options.password).toBe('first');
+
+    await writeFile(passwordFile, 'second');
+    expect(node.options.password).toBe('second');
   });
 });
 
