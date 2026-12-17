@@ -1,8 +1,8 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Cluster, Redis, type RedisOptions } from 'ioredis';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Cluster, Redis } from 'ioredis';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { revokedSessionKey, sessionKey } from '../src/auth/sessionStore.ts';
 import { createRedisClient, type RedisClient, type RedisConfig } from '../src/createRedisClient.ts';
 
@@ -46,18 +46,42 @@ describe('createRedisClient', () => {
     expect((client as Cluster).options.redisOptions).toMatchObject({ username: 'app', enableReadyCheck: false });
   });
 
-  it('reads the cluster password file again for every node connection, so a rotated password is used', async () => {
+  it('rejects commands at once instead of queueing them while no node is reachable, and keeps reconnecting', async () => {
+    client = createRedisClient({ ...baseConfig, clusterHost: '127.0.0.1', clusterPort: 1 }) as Cluster;
+    client.on('error', () => {});
+    client.on('node error', () => {});
+
+    const startedAt = Date.now();
+    await expect(client.get('key')).rejects.toThrow();
+    expect(Date.now() - startedAt).toBeLessThan(1000);
+
+    await vi.waitFor(() => expect(client?.status).toBe('reconnecting'), { timeout: 3000 });
+    const evalStartedAt = Date.now();
+    await expect(client.eval('return 1', 0)).rejects.toThrow(/Cluster isn't ready/);
+    expect(Date.now() - evalStartedAt).toBeLessThan(100);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(['connecting', 'reconnecting']).toContain(client.status);
+    expect((client as Cluster).options.redisOptions?.commandTimeout).toBeGreaterThan(0);
+  });
+
+  it('reads the password file for every node connection, including nodes created before a rotation', async () => {
     const passwordFile = join(dir, 'password');
     await writeFile(passwordFile, 'first\n');
     client = createRedisClient(
       { ...baseConfig, clusterHost: 'valkey', clusterUsername: 'app', clusterPasswordFile: passwordFile },
       { lazyConnect: true },
     );
-    const redisOptions = (client as Cluster).options.redisOptions as RedisOptions;
+    const cluster = client as Cluster;
+    const pool = (cluster as unknown as { connectionPool: { findOrCreate: (node: object) => Redis } }).connectionPool;
 
-    expect({ ...redisOptions }.password).toBe('first');
+    const node = pool.findOrCreate({ host: '127.0.0.1', port: 7000 });
+    expect(node.options.password).toBe('first');
+    expect({ ...node.options }.password).toBe('first');
+
     await writeFile(passwordFile, 'second');
-    expect({ ...redisOptions }.password).toBe('second');
+    expect(node.options.password).toBe('second');
+    expect(node.duplicate().options.password).toBe('second');
+    expect(pool.findOrCreate({ host: '127.0.0.1', port: 7001 }).options.password).toBe('second');
   });
 });
 
