@@ -3,7 +3,6 @@ import {
   AccountOrganization,
   type AccountOrganizationItemProps,
   Button,
-  ButtonGroup,
   Heading,
   Section,
   type SettingsItemProps,
@@ -13,7 +12,7 @@ import {
 } from '@altinn/altinn-components';
 import type { PartyFieldsFragment } from 'bff-types-generated';
 import { t } from 'i18next';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { trackExternalLinkClick } from '../../../analytics/externalLinkClick.ts';
 import { createChangePartyAndRedirect, getAccessAMUILink } from '../../../auth';
 import { SettingsType } from '../useSettings.tsx';
@@ -35,6 +34,23 @@ export interface PartyDetailsProps {
   parentParty: PartyFieldsFragment | undefined;
 }
 
+type InboxButton = ReturnType<PartyDetailsProps['getGoToInboxButton']>;
+
+const GoToInboxButton = ({ button: { label, ...buttonProps } }: { button: InboxButton }) => (
+  <Button {...buttonProps} size="sm" variant="outline">
+    {label}
+  </Button>
+);
+
+const NotificationSettingsSection = ({ children }: { children: ReactNode }) => (
+  <Section spacing={2}>
+    <Heading as="h3" size="xs" weight="medium">
+      {t('parties.details.notifications_title')}
+    </Heading>
+    {children}
+  </Section>
+);
+
 export const PartyDetails = ({
   type,
   currentParty,
@@ -49,24 +65,13 @@ export const PartyDetails = ({
     if (type !== 'company') return [];
     return getOrganizationAccounts(currentParty, parentParty);
   }, [type, currentParty, parentParty, getOrganizationAccounts]);
-  const buttons = [getGoToInboxButton(currentParty)];
+  const inboxButton = getGoToInboxButton(currentParty);
 
   if (currentParty.isCurrentEndUser) {
     const contactSettings = settings.filter((s) => s.groupId === SettingsType.contact);
     return (
       <Section spacing={3} color="person">
-        {buttons && (
-          <ButtonGroup size="sm">
-            {buttons.map((button) => {
-              const { variant, label, ...buttonProps } = button;
-              return (
-                <Button {...buttonProps} variant="outline" key={button.label}>
-                  {label}
-                </Button>
-              );
-            })}
-          </ButtonGroup>
-        )}
+        <GoToInboxButton button={inboxButton} />
         {contactSettings?.length > 0 && <SettingsList items={contactSettings} variant="menu" />}
       </Section>
     );
@@ -84,22 +89,8 @@ export const PartyDetails = ({
             {t('parties.details.organization_settings_link')}
           </a>
         </Typography>
-        {buttons && (
-          <ButtonGroup size="sm">
-            {buttons.map((button) => {
-              const { variant, label, ...buttonProps } = button;
-              return (
-                <Button {...buttonProps} variant="outline" key={button.label}>
-                  {label}
-                </Button>
-              );
-            })}
-          </ButtonGroup>
-        )}
-        <Section spacing={2}>
-          <Heading as="h3" size="xs" weight="medium">
-            {t('parties.details.notifications_title')}
-          </Heading>
+        <GoToInboxButton button={inboxButton} />
+        <NotificationSettingsSection>
           {companySettings && (
             <SettingsList
               items={companySettings}
@@ -111,7 +102,7 @@ export const PartyDetails = ({
               variant="menu"
             />
           )}
-        </Section>
+        </NotificationSettingsSection>
         {(organizationAccounts?.length ?? 0) > 0 && <AccountOrganization items={organizationAccounts} />}
       </Section>
     );
@@ -121,24 +112,10 @@ export const PartyDetails = ({
     const settings = getPersonSettings(currentParty);
     return (
       <Section spacing={6} color="person">
-        {buttons && (
-          <ButtonGroup size="sm">
-            {buttons.map((button) => {
-              const { variant, label, ...buttonProps } = button;
-              return (
-                <Button {...buttonProps} variant="outline" key={button.label}>
-                  {label}
-                </Button>
-              );
-            })}
-          </ButtonGroup>
-        )}
-        <Section spacing={2}>
-          <Heading as="h3" size="xs" weight="medium">
-            {t('parties.details.notifications_title')}
-          </Heading>
+        <GoToInboxButton button={inboxButton} />
+        <NotificationSettingsSection>
           {settings?.length > 0 && <SettingsList items={settings} variant="menu" />}
-        </Section>
+        </NotificationSettingsSection>
       </Section>
     );
   }
