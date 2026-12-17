@@ -72,6 +72,7 @@ const startValkeyCluster = async (): Promise<StartedBackend> => {
     },
     { natMap: () => ({ host, port }) },
   );
+  await vi.waitFor(() => expect(redis.status).toBe('ready'), { timeout: 10_000, interval: 50 });
   return {
     redis,
     stop: async () => {
