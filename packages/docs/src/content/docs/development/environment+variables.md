@@ -99,7 +99,7 @@ To add a variable, add it to the zod schema and the `config` object in `config.t
 
 | Variable | Purpose |
 | --- | --- |
-| `APP_CONFIG_CONNECTION_STRING` | Azure App Configuration for feature flags and the alert banner. Empty means defaults are used |
+| `APP_CONFIG_CONNECTION_STRING` | Azure App Configuration for feature flags and the alert banner. Empty means defaults are used. If the first load fails (5 second timeout), the BFF serves the defaults and retries every 60 seconds until a load succeeds |
 | `ENABLE_GRAPHIQL` | Enables GraphiQL at `/api/graphiql` (default `true`, `false` in prod) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_TRACES_SAMPLER_ARG` | OpenTelemetry. Enabled when the endpoint is set (see [Instrumentation](../instrumentation/)) |
 
