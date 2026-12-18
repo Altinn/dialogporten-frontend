@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.198.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.197.0...v1.198.0) (2026-12-18)
+
+
+### Features
+
+* **analytics:** track how users reach pages and links out of Arbeidsflate ([#4952](https://github.com/Altinn/dialogporten-frontend/issues/4952)) ([7607c8f](https://github.com/Altinn/dialogporten-frontend/commit/7607c8f731b1c93b3e13f632069df6662019d34f))
+* **bff:** forward Dialogporten HTTP error details in GraphQL error extensions ([#4950](https://github.com/Altinn/dialogporten-frontend/issues/4950)) ([84a4d9d](https://github.com/Altinn/dialogporten-frontend/commit/84a4d9d657f722aaaa505fea04bc8df4ec6d9341))
+* **dialog-builder:** connect activities and transmissions ([#4958](https://github.com/Altinn/dialogporten-frontend/issues/4958)) ([d1c0550](https://github.com/Altinn/dialogporten-frontend/commit/d1c05504719766e6adb85ede48a334842ed26249))
+* **frontend:** show a fallback page and pause Dialogporten traffic during outages ([#4951](https://github.com/Altinn/dialogporten-frontend/issues/4951)) ([65ca92a](https://github.com/Altinn/dialogporten-frontend/commit/65ca92a2c5e5f5f126be9ca99d54dc449f1f50ae))
+* **frontend:** show signed-in user when parties are unavailable ([#4947](https://github.com/Altinn/dialogporten-frontend/issues/4947)) ([189e5b9](https://github.com/Altinn/dialogporten-frontend/commit/189e5b9a9176c8458773703fefb66b896e70d788))
+
+
+### Bug Fixes
+
+* **bff:** exit non-zero when the server or migration fails to start ([#4954](https://github.com/Altinn/dialogporten-frontend/issues/4954)) ([233aa5d](https://github.com/Altinn/dialogporten-frontend/commit/233aa5d0fc8f46b1b2a90c18a8cfc612be568c79))
+* **ci:** build the self-hosted runner image on gh-runner v0.12.1 ([#4965](https://github.com/Altinn/dialogporten-frontend/issues/4965)) ([9018b53](https://github.com/Altinn/dialogporten-frontend/commit/9018b53508c3cdb0b12dc232096b799c4a95c3af))
+* **deps:** resolve all pnpm audit findings ([#4957](https://github.com/Altinn/dialogporten-frontend/issues/4957)) ([824df2a](https://github.com/Altinn/dialogporten-frontend/commit/824df2af561b22df00aff9575a2493fdb68f8595))
+* **deps:** upgrade Node.js to 26.15.1 for CVE-2026-143945 ([#4970](https://github.com/Altinn/dialogporten-frontend/issues/4970)) ([77bd707](https://github.com/Altinn/dialogporten-frontend/commit/77bd7078591670f7e854a351b8c05d95fb2c540d))
+* **dialog:** show "kl." in history entries and share one date format helper ([#4961](https://github.com/Altinn/dialogporten-frontend/issues/4961)) ([cedc69d](https://github.com/Altinn/dialogporten-frontend/commit/cedc69d3d5e3ffde21c135e413d05c4d74a208ad))
+* **inbox:** stop malformed party query param from crashing the app ([#4969](https://github.com/Altinn/dialogporten-frontend/issues/4969)) ([d09ceaf](https://github.com/Altinn/dialogporten-frontend/commit/d09ceafa761b634d15aa5b2209fdb75593c32beb))
+* **outage:** detect Dialogporten maintenance by the Dialogporten-Maintenance header instead of message ([#4959](https://github.com/Altinn/dialogporten-frontend/issues/4959)) ([bb20e6f](https://github.com/Altinn/dialogporten-frontend/commit/bb20e6f4a30742803545841e074b0e0d79ad1ef1))
+* **skyra:** bump to 0.82.3 to get latest version of skyra ([#4960](https://github.com/Altinn/dialogporten-frontend/issues/4960)) ([0858ff9](https://github.com/Altinn/dialogporten-frontend/commit/0858ff9107159d7c16c01a97e7367531e9023979))
+
 ## [1.197.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.196.0...v1.197.0) (2026-12-14)
 
 
