@@ -14,7 +14,9 @@ import type { PartyFieldsFragment } from 'bff-types-generated';
 import { t } from 'i18next';
 import { type ReactNode, useMemo } from 'react';
 import { trackExternalLinkClick } from '../../../analytics/externalLinkClick.ts';
+import { useNotificationAddressByOrgNumber } from '../../../api/hooks/useNotificationAddressByOrgNumber.ts';
 import { createChangePartyAndRedirect, getAccessAMUILink } from '../../../auth';
+import { getOrgNo } from '../../../components/PageLayout/Accounts/useAccounts.tsx';
 import { SettingsType } from '../useSettings.tsx';
 
 export interface PartyDetailsProps {
@@ -67,6 +69,11 @@ export const PartyDetails = ({
   }, [type, currentParty, parentParty, getOrganizationAccounts]);
   const inboxButton = getGoToInboxButton(currentParty);
 
+  const orgNo = getOrgNo(currentParty.party);
+  const { hasAccess: hasOrganizationSettingsAccess, isLoading: isOrganizationSettingsAccessLoading } =
+    useNotificationAddressByOrgNumber(orgNo);
+  const showOrganizationSettingsLink = !isOrganizationSettingsAccessLoading && hasOrganizationSettingsAccess;
+
   if (currentParty.isCurrentEndUser) {
     const contactSettings = settings.filter((s) => s.groupId === SettingsType.contact);
     return (
@@ -81,14 +88,16 @@ export const PartyDetails = ({
     const companySettings = getCompanySettings(currentParty.party);
     return (
       <Section spacing={6} color="company">
-        <Typography as="p" size="xs" data-variant="subtle">
-          <a
-            href={createChangePartyAndRedirect(currentParty.partyUuid, `${getAccessAMUILink()}/settings`)}
-            onClick={() => trackExternalLinkClick('access_management', 'notification_settings')}
-          >
-            {t('parties.details.organization_settings_link')}
-          </a>
-        </Typography>
+        {showOrganizationSettingsLink && (
+          <Typography as="p" size="xs" data-variant="subtle">
+            <a
+              href={createChangePartyAndRedirect(currentParty.partyUuid, `${getAccessAMUILink()}/settings`)}
+              onClick={() => trackExternalLinkClick('access_management', 'notification_settings')}
+            >
+              {t('parties.details.organization_settings_link')}
+            </a>
+          </Typography>
+        )}
         <GoToInboxButton button={inboxButton} />
         <NotificationSettingsSection>
           {companySettings && (
