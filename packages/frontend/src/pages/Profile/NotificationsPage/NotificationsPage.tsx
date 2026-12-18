@@ -1,7 +1,7 @@
-import { Heading, PageBase, SettingsList, Toolbar } from '@altinn/altinn-components';
+import { Heading, PageBase, SettingsList, Toolbar, Typography } from '@altinn/altinn-components';
 import type { NotificationSettingsResponse, PartyFieldsFragment } from 'bff-types-generated';
-import { useTranslation } from 'react-i18next';
-import { Navigate } from 'react-router';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link, Navigate } from 'react-router';
 import { useParties } from '../../../api/hooks/useParties.ts';
 import { hasOnlySelfParty } from '../../../api/hooks/usePartiesSelectors.ts';
 import { usePageTitle } from '../../../hooks/usePageTitle';
@@ -59,6 +59,9 @@ export const NotificationsPage = () => {
           placeholder: t('inbox.search.placeholder'),
         }}
       />
+      <Typography as="p" size="xs" data-variant="subtle">
+        <Trans i18nKey="profile.notifications.intro" components={{ a: <Link to={PageRoutes.partiesOverview} /> }} />
+      </Typography>
       {settings.length === 0 && (
         <Heading as="h2" size="lg">
           {t('profile.settings.no_results')}
