@@ -54,11 +54,13 @@ jobs:
           APPS_VERSION: ${{ needs.get-versions-from-github.outputs.apps_version }}
           INFRA_VERSION: ${{ needs.get-versions-from-github.outputs.infra_version }}
         run: |
-          semver='^[0-9]+\.[0-9]+\.[0-9]+$'
-          if [[ ! "$VERSION" =~ $semver ]]; then
-            echo "::error::Version '$VERSION' must be a plain version like 1.23.4"
+          version_pattern='^([0-9]+\.[0-9]+\.[0-9]+)(-hotfix[0-9a-f]+)?$'
+          if [[ ! "$VERSION" =~ $version_pattern ]]; then
+            echo "::error::Version '$VERSION' must be a version like 1.23.4, or 1.23.4-hotfixabc1234 for a hotfix"
             exit 1
           fi
+          requested_base=${BASH_REMATCH[1]}
+          requested_hotfix=${BASH_REMATCH[2]}
 
           older=false
           check() {
@@ -67,16 +69,18 @@ jobs:
               echo "No $component version stored for prod, skipping"
               return
             fi
-            if [[ ! "$deployed" =~ $semver ]]; then
-              echo "::error::Stored prod $component version '$deployed' is not a plain version like 1.23.4"
+            if [[ ! "$deployed" =~ $version_pattern ]]; then
+              echo "::error::Stored prod $component version '$deployed' is not a version like 1.23.4 or 1.23.4-hotfixabc1234"
               exit 1
             fi
-            # sort -C succeeds when the lines are already in order, so deployed <= requested
-            if printf '%s\n' "$deployed" "$VERSION" | sort -V -C; then
-              echo "Version $VERSION is not older than prod $component version $deployed"
-            else
+            local deployed_base=${BASH_REMATCH[1]} deployed_hotfix=${BASH_REMATCH[2]}
+            # sort -C succeeds when the lines are already in order, so deployed_base <= requested_base
+            if ! printf '%s\n' "$deployed_base" "$requested_base" | sort -V -C \
+              || [[ "$deployed_base" == "$requested_base" && -n "$deployed_hotfix" && -z "$requested_hotfix" ]]; then
               echo "::error::Version $VERSION is older than prod $component version $deployed"
               older=true
+            else
+              echo "Version $VERSION is not older than prod $component version $deployed"
             fi
           }
 

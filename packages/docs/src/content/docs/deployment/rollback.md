@@ -13,7 +13,7 @@ See [Feature Flags](../../featureflags/featureflags/).
 
 ### Production
 
-**CI/CD Production** (`ci-cd-prod.yml`) only moves forward. It fails if the version is older than the apps or infrastructure version stored for production (`LATEST_DEPLOYED_APPS_VERSION` and `LATEST_DEPLOYED_INFRA_VERSION`). Redeploying the same version is allowed.
+**CI/CD Production** (`ci-cd-prod.yml`) only moves forward. It fails if the version is older than the apps or infrastructure version stored for production (`LATEST_DEPLOYED_APPS_VERSION` and `LATEST_DEPLOYED_INFRA_VERSION`). Redeploying the same version is allowed. A [hotfix](../ci-cddeployments/#production-hotfix) version like `1.23.4-hotfixabc1234` counts as newer than `1.23.4`, so rolling back from a hotfix to its base version also needs **Deploy Apps (Manual)**.
 
 To roll back, run **Deploy Apps (Manual)** (`dispatch-deploy-apps.yml`):
 
