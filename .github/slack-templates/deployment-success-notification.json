@@ -1,5 +1,6 @@
 {
     "channel": "${{ env.CHANNEL_ID }}",
+    "text": "✅ Deployment Success - ${{ env.ENVIRONMENT }} has been deployed with version v${{ env.VERSION }}. View at: ${{ env.ENVIRONMENT_URL }}",
     "attachments": [
         {
             "color": "${{ env.COLOR }}",
