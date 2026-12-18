@@ -64,6 +64,7 @@ Three parallel workflows are triggered:
 - **Manual Trigger Required** (`ci-cd-prod.yml`)
 - Requires specific version input
 - Only moves forward: fails if the version is older than the one in production. Use **Deploy Apps (Manual)** to roll back, see [Rollback](../rollback/)
+- Accepts hotfix versions like `1.23.4-hotfixabc1234`. A hotfix counts as newer than its base version `1.23.4` and older than the next release
 - Full deployment process:
   - Version verification
   - Infrastructure deployment
@@ -91,6 +92,7 @@ Development → Main Branch → Test → [YT01 + Staging] → Production
 Available manual workflows for all environments:
 - `dispatch-deploy-infrastructure.yml` (**Deploy Infrastructure (Manual)**): Infrastructure deployment
 - `dispatch-deploy-apps.yml` (**Deploy Apps (Manual)**): Application deployment
+- `dispatch-build-hotfix-prod.yml` (**Build Production Hotfix Release**): Builds a production hotfix outside the normal release flow, see [Production hotfix](#production-hotfix)
 
 #### Using `dispatch-deploy-apps.yml`
 
@@ -120,6 +122,29 @@ The `dispatch-deploy-infrastructure.yml` workflow is used for deploying infrastr
    - **version**: Enter the version to deploy, which should correspond to a git tag. (e.g., `1.23.4`).
 
 This workflow facilitates the deployment of infrastructure to the specified environment, using the version details provided.
+
+#### Production hotfix
+
+Release images are only built when release-please creates a release on `main`, so a normal release ships everything merged since the last one.
+**Build Production Hotfix Release** (`dispatch-build-hotfix-prod.yml`) ships a fix on top of the release running in production instead. It skips test, staging and yt01, but the deploy itself still goes through **CI/CD Production**, so the manifests repository, the stored version, issue tagging and Slack and Swarmia reporting work as usual.
+It follows the hotfix workflow in [Altinn/dialogporten](https://github.com/Altinn/dialogporten/blob/main/docs/CI-CD.md#out-of-band-deploys).
+
+1. Cut a branch named `hotfix/<name>` from the release tag running in production, add the fix and push it:
+   ```bash
+   git switch -c hotfix/<name> v<prod version>
+   git cherry-pick <fix commit>
+   git push -u origin hotfix/<name>
+   ```
+   Branching from the tag rather than `main` keeps unreleased work out of the hotfix.
+2. Run **Build Production Hotfix Release** from `main` with **ref** = `hotfix/<name>`.
+   GitHub only lists a workflow under "Run workflow" for a branch that contains it, and a branch cut from an older tag may not, so the workflow runs from `main` and takes the branch as input.
+   It builds and pushes the images, then creates the tag `v<prod version>-hotfix<short sha>` and a GitHub prerelease. The run summary shows the version.
+   It fails if the branch is not named `hotfix/*`, does not contain the tag of its `package.json` version, has no commits on top of it, contains commits from `main` that are not in that release, or already has a tag or images for the version.
+3. Optionally deploy the version to staging first with **Deploy Apps (Manual)**, using the workflow from the tag `v<hotfix version>`. The next release overwrites it there.
+4. Run **CI/CD Production** with the hotfix version, e.g. `1.23.4-hotfixabc1234`.
+5. Make sure the fix is on `main` as well, or the next release drops it.
+
+To roll back a hotfix, use **Deploy Apps (Manual)** with the previous version, see [Rollback](../rollback/). CI/CD Production refuses to go from a hotfix back to its base version.
 
 #### Application deploy order
 
