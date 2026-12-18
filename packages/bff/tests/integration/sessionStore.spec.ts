@@ -1,32 +1,95 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import cookie from '@fastify/cookie';
 import session from '@fastify/session';
 import { RedisContainer, type StartedRedisContainer } from '@testcontainers/redis';
 import Fastify, { type FastifyInstance, type Session } from 'fastify';
 import { Redis } from 'ioredis';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { GenericContainer } from 'testcontainers';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   RevocableRedisStore,
-  revokedSessionKeyPrefix,
+  revokedSessionKey,
   revokedSessionTtlSeconds,
-  sessionKeyPrefix,
+  sessionKey,
 } from '../../src/auth/sessionStore.ts';
+import { createRedisClient, type RedisClient } from '../../src/createRedisClient.ts';
 
-let container: StartedRedisContainer | undefined;
-let redis: Redis;
-let store: RevocableRedisStore;
-let server: FastifyInstance;
-let slowRequest: { started: PromiseWithResolvers<void>; release: PromiseWithResolvers<void> };
+type StartedBackend = { redis: RedisClient; stop: () => Promise<void> };
 
-beforeAll(async () => {
+const startStandaloneRedis = async (): Promise<StartedBackend> => {
   let url = process.env.TEST_REDIS_URL;
+  let container: StartedRedisContainer | undefined;
   if (!url) {
     container = await new RedisContainer('redis:6.2-alpine').start();
     url = container.getConnectionUrl();
   }
-  redis = new Redis(url);
-  store = new RevocableRedisStore(redis);
+  const redis = new Redis(url);
+  return {
+    redis,
+    stop: async () => {
+      redis.disconnect();
+      await container?.stop();
+    },
+  };
+};
 
+const appPassword = 'app-password';
+
+// Mirrors a DIS Cache: Valkey in cluster mode, the default user off, and an `app` user without
+// @admin and @dangerous commands, authenticated with a mounted password file.
+const startValkeyCluster = async (): Promise<StartedBackend> => {
+  const container = await new GenericContainer('valkey/valkey:9.2.2-alpine')
+    .withCommand(['valkey-server', '--cluster-enabled', 'yes', '--cluster-announce-ip', '127.0.0.1'])
+    .withExposedPorts(6379)
+    .start();
+  const host = container.getHost();
+  const port = container.getMappedPort(6379);
+
+  const admin = new Redis(port, host);
+  await admin.call('CLUSTER', 'ADDSLOTSRANGE', '0', '16383');
+  await vi.waitFor(async () => expect(await admin.call('CLUSTER', 'INFO')).toContain('cluster_state:ok'), {
+    timeout: 10_000,
+    interval: 100,
+  });
+  await admin.call('ACL', 'SETUSER', 'app', 'on', `>${appPassword}`, '~*', '&*', '+@all', '-@admin', '-@dangerous');
+  await admin.call('ACL', 'SETUSER', 'default', 'off');
+  admin.disconnect();
+
+  const passwordDir = await mkdtemp(join(tmpdir(), 'bff-valkey-'));
+  const passwordFile = join(passwordDir, 'password');
+  await writeFile(passwordFile, `${appPassword}\n`);
+
+  const redis = createRedisClient(
+    {
+      connectionString: '',
+      clusterHost: host,
+      clusterPort: port,
+      clusterUsername: 'app',
+      clusterPasswordFile: passwordFile,
+    },
+    { natMap: () => ({ host, port }) },
+  );
+  await vi.waitFor(() => expect(redis.status).toBe('ready'), { timeout: 10_000, interval: 50 });
+  return {
+    redis,
+    stop: async () => {
+      redis.disconnect();
+      await container.stop();
+      await rm(passwordDir, { recursive: true, force: true });
+    },
+  };
+};
+
+let backend: StartedBackend;
+let redis: RedisClient;
+let store: RevocableRedisStore;
+let server: FastifyInstance;
+let slowRequest: { started: PromiseWithResolvers<void>; release: PromiseWithResolvers<void> };
+
+const startServer = async () => {
   server = Fastify();
   await server.register(cookie);
   await server.register(session, {
@@ -56,13 +119,7 @@ beforeAll(async () => {
     request.session.set('locale', 'nn');
     return { ok: true };
   });
-});
-
-afterAll(async () => {
-  await server?.close();
-  redis?.disconnect();
-  await container?.stop();
-});
+};
 
 beforeEach(() => {
   slowRequest = { started: Promise.withResolvers(), release: Promise.withResolvers() };
@@ -96,14 +153,29 @@ const startSlowRequest = async (cookies: Record<string, string>) => {
   };
 };
 
-describe('session store against a real Redis', () => {
+describe.each([
+  { backend: 'a standalone Redis', start: startStandaloneRedis },
+  { backend: 'a cluster-mode Valkey with the DIS cache ACL', start: startValkeyCluster },
+])('session store against $backend', ({ start }) => {
+  beforeAll(async () => {
+    backend = await start();
+    redis = backend.redis;
+    store = new RevocableRedisStore(redis);
+    await startServer();
+  });
+
+  afterAll(async () => {
+    await server?.close();
+    await backend?.stop();
+  });
+
   it('keeps a session across requests', async () => {
     const { sessionId, cookies } = await login();
 
     const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
 
     expect(response.json()).toEqual({ pid: 'test-pid' });
-    expect(await redis.ttl(`${sessionKeyPrefix}${sessionId}`)).toBeGreaterThan(0);
+    expect(await redis.ttl(sessionKey(sessionId, redis.isCluster))).toBeGreaterThan(0);
   });
 
   it('persists changes to an existing session', async () => {
@@ -112,7 +184,7 @@ describe('session store against a real Redis', () => {
     const response = await server.inject({ method: 'POST', url: '/locale', cookies });
 
     expect(response.statusCode).toBe(200);
-    const storedSession = JSON.parse((await redis.get(`${sessionKeyPrefix}${sessionId}`))!);
+    const storedSession = JSON.parse((await redis.get(sessionKey(sessionId, redis.isCluster)))!);
     expect(storedSession).toMatchObject({ pid: 'test-pid', locale: 'nn' });
   });
 
@@ -125,7 +197,7 @@ describe('session store against a real Redis', () => {
 
     const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
     expect(response.json()).toEqual({ pid: null });
-    expect(await redis.exists(`${sessionKeyPrefix}${sessionId}`)).toBe(0);
+    expect(await redis.exists(sessionKey(sessionId, redis.isCluster))).toBe(0);
   });
 
   it('does not let a request that was in flight during front-channel logout bring the session back', async () => {
@@ -137,7 +209,7 @@ describe('session store against a real Redis', () => {
 
     const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
     expect(response.json()).toEqual({ pid: null });
-    expect(await redis.exists(`${sessionKeyPrefix}${sessionId}`)).toBe(0);
+    expect(await redis.exists(sessionKey(sessionId, redis.isCluster))).toBe(0);
   });
 
   it.each(['logout', 'front-channel logout'])(
@@ -145,7 +217,7 @@ describe('session store against a real Redis', () => {
     async (logoutType) => {
       const { sessionId, cookies } = await login();
       await redis.set(
-        `${sessionKeyPrefix}${sessionId}`,
+        sessionKey(sessionId, redis.isCluster),
         JSON.stringify({ cookie: { secure: false, httpOnly: true }, pid: 'test-pid' }),
         'EX',
         60,
@@ -157,13 +229,13 @@ describe('session store against a real Redis', () => {
       } else {
         await destroySession(sessionId);
       }
-      expect(await redis.expire(`${revokedSessionKeyPrefix}${sessionId}`, 0)).toBe(1);
-      expect(await redis.exists(`${revokedSessionKeyPrefix}${sessionId}`)).toBe(0);
+      expect(await redis.expire(revokedSessionKey(sessionId, redis.isCluster), 0)).toBe(1);
+      expect(await redis.exists(revokedSessionKey(sessionId, redis.isCluster))).toBe(0);
       await finishSlowRequest();
 
       const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
       expect(response.json()).toEqual({ pid: null });
-      expect(await redis.exists(`${sessionKeyPrefix}${sessionId}`)).toBe(0);
+      expect(await redis.exists(sessionKey(sessionId, redis.isCluster))).toBe(0);
     },
   );
 
@@ -172,20 +244,20 @@ describe('session store against a real Redis', () => {
     const session = { cookie: {}, pid: 'test-pid' } as Session;
     await saveSession(sessionId, session);
     await destroySession(sessionId);
-    await redis.expire(`${revokedSessionKeyPrefix}${sessionId}`, 0);
+    await redis.expire(revokedSessionKey(sessionId, redis.isCluster), 0);
 
     await saveSession(sessionId, session);
 
-    expect(await redis.exists(`${sessionKeyPrefix}${sessionId}`)).toBe(0);
+    expect(await redis.exists(sessionKey(sessionId, redis.isCluster))).toBe(0);
   });
 
   it('rejects a new session that would overwrite an existing session ID', async () => {
     const { sessionId } = await login();
-    const original = await redis.get(`${sessionKeyPrefix}${sessionId}`);
+    const original = await redis.get(sessionKey(sessionId, redis.isCluster));
 
     await expect(saveSession(sessionId, { cookie: {}, pid: 'another-pid' } as Session)).rejects.toThrow();
 
-    expect(await redis.get(`${sessionKeyPrefix}${sessionId}`)).toBe(original);
+    expect(await redis.get(sessionKey(sessionId, redis.isCluster))).toBe(original);
   });
 
   it('expires the revocation marker after a short while', async () => {
@@ -193,7 +265,7 @@ describe('session store against a real Redis', () => {
 
     await server.inject({ method: 'GET', url: '/logout', cookies });
 
-    const ttl = await redis.ttl(`${revokedSessionKeyPrefix}${sessionId}`);
+    const ttl = await redis.ttl(revokedSessionKey(sessionId, redis.isCluster));
     expect(ttl).toBeGreaterThan(0);
     expect(ttl).toBeLessThanOrEqual(revokedSessionTtlSeconds);
   });

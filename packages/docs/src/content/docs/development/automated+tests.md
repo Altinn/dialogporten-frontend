@@ -38,7 +38,8 @@ We use [React Testing Library](https://testing-library.com/docs/react-testing-li
 ### BFF integration tests
 
 `pnpm --filter bff test:integration` runs regression tests against real Redis and PostgreSQL. It starts them in Docker,
-or uses `TEST_REDIS_URL` / `TEST_DATABASE_URL` when set.
+or uses `TEST_REDIS_URL` / `TEST_DATABASE_URL` when set. The session store tests also run against a cluster-mode Valkey
+with the DIS cache ACL, which always starts in Docker.
 
 ### Mock data for Playwright
 
