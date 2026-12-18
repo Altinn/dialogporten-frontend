@@ -13,6 +13,11 @@ on:
         required: false
         default: ""
         type: string
+      target_sha:
+        description: "Target commit SHA for both comparisons. Defaults to the workflow checkout."
+        required: false
+        default: ""
+        type: string
     outputs:
       hasInfrastructureChanges:
         description: "Infrastructure related files changed"
@@ -40,13 +45,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.target_sha }}
           # fetch-depth needs to be 0 in cases where we want to fetch changes since previous tag for example
           fetch-depth: 0
 
+      # changed-files rejects identical explicit base and target SHAs. That range is empty.
       - uses: tj-actions/changed-files@ed68ef82c095e0d48ec87eccea555d944a631a4c # v46.0.5
         id: filter-infra
+        if: ${{ inputs.target_sha == '' || inputs.infra_base_sha != inputs.target_sha }}
         with:
           base_sha: ${{ inputs.infra_base_sha }}
+          sha: ${{ inputs.target_sha }}
           files_yaml: |
             infrastructure:
               - '.azure/infrastructure/*'
@@ -67,16 +76,20 @@ jobs:
 
       - uses: tj-actions/changed-files@ed68ef82c095e0d48ec87eccea555d944a631a4c # v46.0.5
         id: filter-apps
+        if: ${{ inputs.target_sha == '' || inputs.apps_base_sha != inputs.target_sha }}
         with:
           base_sha: ${{ inputs.apps_base_sha }}
+          sha: ${{ inputs.target_sha }}
           files_yaml: |
             applications:
+              - 'pnpm-lock.yaml'
               - '.azure/applications/**/*'
               - '.azure/modules/**/*'
               - 'packages/bff/**/*'
               - 'packages/frontend/**/*'
               - 'packages/embeddable-markdown-html/**/*'
               - 'packages/fastify-graphiql/**/*'
+              - 'packages/node-logger/**/*'
             migrations:
               - 'packages/bff/src/migrations/**/*'
               - '.azure/applications/bff-migration-job/**/*'

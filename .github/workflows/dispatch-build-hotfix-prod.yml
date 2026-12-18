@@ -1,0 +1,236 @@
+name: Build Production Hotfix Release
+
+run-name: Build prod hotfix from ${{ inputs.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Hotfix branch, hotfix/<name>, with the merged fix cherry-picked onto the deployed tag. Run this workflow from main"
+        required: true
+        type: string
+
+concurrency:
+  group: hotfix-prod-${{ inputs.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  get-versions-from-github:
+    name: Get deployed production versions
+    permissions:
+      contents: read
+    uses: ./.github/workflows/workflow-get-latest-deployed-version-info-from-github.yml
+    with:
+      environment: prod
+      resolve_hotfix_base: true
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  resolve:
+    name: Resolve hotfix version
+    needs: [get-versions-from-github]
+    if: needs.get-versions-from-github.outputs.read_attempt == github.run_attempt
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      baseVersion: ${{ steps.resolve.outputs.baseVersion }}
+      baseSha: ${{ steps.resolve.outputs.baseSha }}
+      hotfixVersion: ${{ steps.resolve.outputs.hotfixVersion }}
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Validate ref
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$INPUT_REF" =~ ^hotfix/[A-Za-z0-9._/-]+$ ]] || ! git check-ref-format "refs/heads/$INPUT_REF"; then
+            echo "::error::Invalid ref '$INPUT_REF'. Use an existing branch named hotfix/<name>"
+            exit 1
+          fi
+          status=0
+          git ls-remote --exit-code --heads "https://github.com/$REPOSITORY" "refs/heads/$INPUT_REF" >/dev/null || status=$?
+          if [[ "$status" -eq 2 ]]; then
+            echo "::error::Branch '$INPUT_REF' does not exist in $REPOSITORY"
+            exit 1
+          elif [[ "$status" -ne 0 ]]; then
+            echo "::error::Could not look up branches in $REPOSITORY (git ls-remote exit $status)"
+            exit 1
+          fi
+
+      - name: Checkout hotfix branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve hotfix version
+        id: resolve
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+          PROD_BASE_VERSION: ${{ needs.get-versions-from-github.outputs.hotfix_base_version }}
+          PROD_BASE_SHA: ${{ needs.get-versions-from-github.outputs.hotfix_base_sha }}
+          PROD_BASE_HAS_CHANGES: ${{ needs.get-versions-from-github.outputs.hotfix_base_has_changes }}
+        run: |
+          set -euo pipefail
+          if [[ "$PROD_BASE_HAS_CHANGES" == 'true' ]]; then
+            echo "::error::Using v$PROD_BASE_VERSION as the base would change a deployed component. Reconcile the prod apps and infrastructure versions before building a hotfix"
+            exit 1
+          fi
+          base=${PROD_BASE_VERSION%%-hotfix*}
+          if [[ "$(jq -r '.version' package.json)" != "$base" ]] || ! git merge-base --is-ancestor "$PROD_BASE_SHA" HEAD; then
+            echo "::error::$INPUT_REF must be based on the deployed tag v$PROD_BASE_VERSION with package.json version $base. Cut the branch from that tag and cherry-pick the fix"
+            exit 1
+          fi
+          total=$(git rev-list --count "$PROD_BASE_SHA..HEAD")
+          if [[ "$total" -eq 0 && "$PROD_BASE_VERSION" == "$base" ]]; then
+            echo "::error::$INPUT_REF has no commits on top of v$PROD_BASE_VERSION"
+            exit 1
+          fi
+          not_on_main=$(git rev-list --count "$PROD_BASE_SHA..HEAD" --not origin/main)
+          if [[ "$not_on_main" -ne "$total" ]]; then
+            echo "::error::$INPUT_REF contains $((total - not_on_main)) commits from main beyond v$PROD_BASE_VERSION. Cut it from that tag and cherry-pick the fix"
+            exit 1
+          fi
+
+          sha=$(git rev-parse HEAD)
+          version="${base}-hotfix${sha:0:8}"
+          if [[ "$total" -eq 0 ]]; then
+            version=$PROD_BASE_VERSION
+          fi
+          tag_ref="refs/tags/v$version"
+          if git show-ref --verify --quiet "$tag_ref" && [[ "$(git rev-parse --verify "$tag_ref^{commit}")" != "$sha" ]]; then
+            echo "::error::Tag v$version already points to a different commit than $sha"
+            exit 1
+          fi
+
+          echo "Deployed base: v$PROD_BASE_VERSION ($PROD_BASE_SHA)"
+          echo "Hotfix version: $version"
+          echo "Commits on top of v$PROD_BASE_VERSION:"
+          git log --format='  %h %s' "$PROD_BASE_SHA..HEAD"
+
+          {
+            echo "baseVersion=$PROD_BASE_VERSION"
+            echo "baseSha=$PROD_BASE_SHA"
+            echo "hotfixVersion=$version"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+
+  build-and-push:
+    name: Build and push hotfix images
+    needs: [get-versions-from-github, resolve]
+    if: needs.get-versions-from-github.outputs.read_attempt == github.run_attempt
+    concurrency:
+      group: hotfix-images-${{ needs.resolve.outputs.hotfixVersion }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/workflow-docker-build-and-push.yml
+    secrets:
+      GCR_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+    with:
+      dockerImageBaseName: ghcr.io/altinn/dialogporten-frontend-
+      version: ${{ needs.resolve.outputs.hotfixVersion }}
+      ref: ${{ needs.resolve.outputs.sha }}
+      reusePublishedImages: true
+
+  release:
+    name: Tag and create hotfix prerelease
+    needs: [get-versions-from-github, resolve, build-and-push]
+    if: needs.get-versions-from-github.outputs.read_attempt == github.run_attempt
+    concurrency:
+      group: hotfix-release-${{ needs.resolve.outputs.hotfixVersion }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout hotfix commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Create tag and prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          BASE_VERSION: ${{ needs.resolve.outputs.baseVersion }}
+          BASE_SHA: ${{ needs.resolve.outputs.baseSha }}
+          HOTFIX_VERSION: ${{ needs.resolve.outputs.hotfixVersion }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+          SOURCE_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          tag="v$HOTFIX_VERSION"
+          tag_ref="refs/tags/$tag"
+          if ! git show-ref --verify --quiet "$tag_ref"; then
+            gh api --method POST "repos/$REPOSITORY/git/refs" -f "ref=$tag_ref" -f "sha=$SHA" --silent
+          fi
+          tagged_sha=$(gh api "repos/$REPOSITORY/commits/tags/$tag" --jq .sha)
+          if [[ "$tagged_sha" != "$SHA" ]]; then
+            echo "::error::Tag $tag points to $tagged_sha. Expected $SHA"
+            exit 1
+          fi
+
+          if release=$(gh api "repos/$REPOSITORY/releases/tags/$tag" --jq '{draft, prerelease}' 2>&1); then
+            if ! jq -e '.draft == false and .prerelease == true' <<< "$release" >/dev/null; then
+              echo "::error::Release $tag already exists, but it is not a published prerelease"
+              exit 1
+            fi
+            echo "Prerelease $tag is already published"
+            exit 0
+          elif ! grep -qE '^gh: .* \(HTTP 404\)$' <<< "$release"; then
+            echo "::error::Could not check whether prerelease $tag exists: $release"
+            exit 1
+          fi
+
+          notes=$(mktemp)
+          {
+            echo "Production hotfix built from \`$SOURCE_REF\` on top of \`v$BASE_VERSION\`."
+            echo ""
+            echo "Deploy it with **CI/CD Production** from \`main\` and version \`$HOTFIX_VERSION\`."
+            echo ""
+            echo "### Commits"
+            git log --format='- %s (%h)' "$BASE_SHA..$SHA"
+          } > "$notes"
+          gh release create "$tag" \
+            --repo "$REPOSITORY" \
+            --verify-tag \
+            --prerelease \
+            --title "Hotfix $HOTFIX_VERSION" \
+            --notes-file "$notes"
+
+      - name: Write summary
+        env:
+          HOTFIX_VERSION: ${{ needs.resolve.outputs.hotfixVersion }}
+        run: |
+          {
+            echo "## Hotfix \`$HOTFIX_VERSION\` is ready"
+            echo ""
+            echo "Images: \`ghcr.io/altinn/dialogporten-frontend-{node-bff,frontend}:$HOTFIX_VERSION\`"
+            echo "Tag and prerelease: \`v$HOTFIX_VERSION\`"
+            echo ""
+            echo "### Next steps"
+            echo "1. Optionally test it in staging: run **Deploy Apps (Manual)** for \`staging\` with version \`$HOTFIX_VERSION\`, using the workflow from the tag \`v$HOTFIX_VERSION\`."
+            echo "2. Run **CI/CD Production** from \`main\` with version \`$HOTFIX_VERSION\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  reject-unchecked-retry:
+    name: Reject hotfix build retry without fresh prod check
+    needs: [get-versions-from-github, resolve, build-and-push, release]
+    if: >-
+      ${{ always() && !cancelled() && needs.get-versions-from-github.result == 'success' &&
+          needs.get-versions-from-github.outputs.read_attempt != github.run_attempt }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::This retry would reuse an earlier prod check. Use Re-run all jobs or start Build Production Hotfix Release again from main"
+          exit 1
