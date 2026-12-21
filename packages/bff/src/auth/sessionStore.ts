@@ -4,7 +4,7 @@ import type { Redis } from 'ioredis';
 
 type Callback = Parameters<SessionStore['destroy']>[1];
 type CallbackSession = Parameters<SessionStore['get']>[1];
-type RedisSession = Session & { __redisSessionId?: string };
+type RedisSession = Session & { __redisSessionId?: string; initSessionVerified?: true };
 
 export const sessionKeyPrefix = 'sess:';
 export const revokedSessionKeyPrefix = 'sess-revoked:';
@@ -37,8 +37,11 @@ export class RevocableRedisStore implements SessionStore {
     settle(
       this.redis.get(sessionKeyPrefix + sessionId).then((data) => {
         if (!data) return null;
+        const session = JSON.parse(data) as RedisSession;
+        // Existing sessions created by the test route before token verification cannot be trusted.
+        if (session.token && !session.token.id_token && session.initSessionVerified !== true) return null;
         // Fastify reconstructs sessions by copying enumerable string keys, including for legacy Redis data.
-        return { ...JSON.parse(data), __redisSessionId: sessionId } as RedisSession;
+        return { ...session, __redisSessionId: sessionId };
       }),
       callback,
     );
