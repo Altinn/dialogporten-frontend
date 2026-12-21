@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.198.1](https://github.com/Altinn/dialogporten-frontend/compare/v1.198.0...v1.198.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **bff:** verify Altinn test tokens before creating sessions ([#4978](https://github.com/Altinn/dialogporten-frontend/issues/4978)) ([50cf68b](https://github.com/Altinn/dialogporten-frontend/commit/50cf68be6db310b605ac4d12ce083393522f8806))
+* **deps:** pin dependency graphql-tag to 2.12.6 ([#4963](https://github.com/Altinn/dialogporten-frontend/issues/4963)) ([3abb7a2](https://github.com/Altinn/dialogporten-frontend/commit/3abb7a21ed284e3f358897784ebc08cd79134c73))
+
 ## [1.198.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.197.0...v1.198.0) (2026-12-18)
 
 
