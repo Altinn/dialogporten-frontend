@@ -30,6 +30,7 @@ import { PageRoutes } from '../../pages/routes.ts';
 import { useGlobalState } from '../../useGlobalState.ts';
 import { DialogportenOutageFallback } from '../DialogportenOutage/DialogportenOutageFallback.tsx';
 import { useAuth } from '../Login/AuthContext.tsx';
+import { isRolesOffAnnouncementPeriod } from '../ServiceAlert/ServiceAlert.tsx';
 import { useFooter } from './Footer/useFooter.ts';
 import { getPageRouteTitle } from './pageRouteToTitle.ts';
 import { useHeaderConfig } from './useHeaderConfig.tsx';
@@ -200,11 +201,13 @@ export const PageLayout: React.FC = () => {
   const layoutProps: LayoutProps = {
     theme,
     color,
-    banner: {
-      title: t('altinn_roles_phaseout_banner.title'),
-      link: { label: t('altinn_roles_phaseout_banner.link'), href: t('altinn_roles_phaseout_banner.href') },
-      color: 'warning',
-    },
+    banner: isRolesOffAnnouncementPeriod()
+      ? undefined
+      : {
+          title: t('altinn_roles_phaseout_banner.title'),
+          link: { label: t('altinn_roles_phaseout_banner.link'), href: t('altinn_roles_phaseout_banner.href') },
+          color: 'warning',
+        },
     skipLink: {
       href: '#main-content',
       color: 'inherit' as Color,
