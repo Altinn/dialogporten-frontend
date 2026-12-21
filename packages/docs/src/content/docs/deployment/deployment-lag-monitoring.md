@@ -5,7 +5,9 @@ Automatically monitors when production deployments fall behind staging and sends
 
 ## How It Works
 
-**Schedule**: Runs daily at 9:00 AM UTC (11:00 AM CET)
+**Schedule**: Runs weekdays at 9:00 AM UTC.
+
+The monitor reads the live BFF version from `/api/health` in staging and production. It skips the alert when either endpoint fails to return a recognized release version. GitHub releases supply the regular release count and the publication date of the exact version running in production. For release counting, a hotfix such as `1.198.0-hotfixabc1234` counts as `1.198.0`.
 
 **Notification Logic**:
 - If production is ≥ 3 days behind **AND** there are releases waiting → Notify
@@ -33,7 +35,7 @@ env:
 
 **Includes**:
 - Current staging and production versions
-- Number of releases behind and days since last deployment
+- Number of releases behind and days since the live production release was published
 - Recent commits not yet in production
 - Authors with pending changes
 - Action buttons: "View Differences" and "Deploy to Production"

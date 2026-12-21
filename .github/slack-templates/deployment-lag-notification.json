@@ -3,7 +3,7 @@
     "attachments": [
         {
             "color": "${{ env.COLOR }}",
-            "fallback": "${{ env.EMOJI }} Production Deployment Lag Alert - Production (v${{ env.PROD_VERSION }}) is behind Staging (v${{ env.STAGING_VERSION }}) by ${{ env.RELEASE_COUNT_DIFF }} releases and ${{ env.DAYS_SINCE_PROD_DEPLOY }} days. View differences: ${{ env.COMPARE_URL }}",
+            "fallback": "${{ env.EMOJI }} Production (v${{ env.PROD_VERSION }}) is ${{ env.RELEASE_COUNT_DIFF }} releases behind staging (v${{ env.STAGING_VERSION }}). The production release was published ${{ env.DAYS_SINCE_PROD_DEPLOY }} days ago. View differences: ${{ env.COMPARE_URL }}",
             "blocks": [
                 {
                     "type": "header",
@@ -37,7 +37,7 @@
                         },
                         {
                             "type": "mrkdwn",
-                            "text": "*Days Since Last Prod Deploy:*\n${{ env.DAYS_SINCE_PROD_DEPLOY }} days"
+                            "text": "*Days Since Prod Release Was Published:*\n${{ env.DAYS_SINCE_PROD_DEPLOY }} days"
                         }
                     ]
                 },

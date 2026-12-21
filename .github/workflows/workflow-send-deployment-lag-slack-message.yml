@@ -17,7 +17,7 @@ on:
       days_since_prod_deploy:
         required: true
         type: string
-        description: "Days since last production deployment"
+        description: "Days since the live production release was published"
       release_count_diff:
         required: true
         type: string
