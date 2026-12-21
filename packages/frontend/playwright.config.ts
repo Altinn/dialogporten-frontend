@@ -6,6 +6,8 @@ import { config } from 'dotenv';
 
 config();
 
+const baseURL = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:5173';
+
 const firefoxEnv = (() => {
   if (process.platform !== 'darwin') {
     return undefined;
@@ -43,7 +45,7 @@ export default defineConfig({
     locale: 'nb-NO',
     timezoneId: 'Europe/Oslo',
     trace: 'on-first-retry',
-    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL,
+    baseURL,
     screenshot: 'only-on-failure',
     headless: true,
   },
@@ -74,7 +76,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm dev',
-    url: process.env.PLAYWRIGHT_TEST_BASE_URL,
+    url: baseURL,
     timeout: 120000,
     reuseExistingServer: !process.env.CI,
   },
