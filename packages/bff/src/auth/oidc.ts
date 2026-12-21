@@ -12,6 +12,7 @@ import fp from 'fastify-plugin';
 import jwt from 'jsonwebtoken';
 import config from '../config.js';
 import redisClient from '../redisClient.js';
+import { createInitSessionTokenVerifier } from './initSessionToken.ts';
 import { sessionKeyPrefix } from './sessionStore.ts';
 
 declare module 'fastify' {
@@ -162,7 +163,8 @@ export const handleLogout = async (request: FastifyRequest, reply: FastifyReply,
 
 const plugin: FastifyPluginAsync = async (fastify) => {
   const { client_id, oidc_url, hostname, client_secret } = config;
-  const issuerURL = `https://${oidc_url}/.well-known/openid-configuration`;
+  const testTokenIssuer = `https://${oidc_url.replace(/\/$/, '')}/`;
+  const issuerURL = `${testTokenIssuer}.well-known/openid-configuration`;
   const providerConfig = await fetchOpenIDConfig(issuerURL);
 
   const handleFrontChannelLogout = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -198,30 +200,43 @@ const plugin: FastifyPluginAsync = async (fastify) => {
     }
   };
 
-  /* * Initializes the session with JWT token and (optional) time to live in seconds */
+  const verifyInitSessionToken = createInitSessionTokenVerifier(testTokenIssuer, providerConfig.jwks_uri);
   const handleInitSession = async (request: FastifyRequest, reply: FastifyReply) => {
+    const token = (request.body as { token?: unknown } | null)?.token;
+    if (typeof token !== 'string' || !token) {
+      return reply.status(400).send({ error: 'Token is required' });
+    }
+
+    let verified: Awaited<ReturnType<typeof verifyInitSessionToken>>;
     try {
-      const { token } = request.body as { token: string };
+      verified = await verifyInitSessionToken(token);
+    } catch {
+      request.log.error('Could not load Altinn signing keys for test session');
+      return reply.status(503).send({ error: 'Token verification is unavailable' });
+    }
+    if (!verified) {
+      return reply.status(401).send({ error: 'Invalid test token' });
+    }
 
-      if (!token) {
-        return reply.status(400).send({ error: 'Token is required' });
-      }
+    const now = new Date();
+    const expiresAt = new Date(verified.exp * 1000);
+    const ttl = expiresAt.getTime() - now.getTime();
+    if (ttl <= 0) {
+      return reply.status(401).send({ error: 'Invalid test token' });
+    }
 
-      const now = new Date();
-      const decoded = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
-      const pid = decoded.pid;
-      const exp = decoded.exp;
-      const expiresIn = new Date(exp * 1000).toISOString();
-      const expiresInSeconds = exp - Math.floor(now.getTime() / 1000);
-
+    try {
+      const expires = expiresAt.toISOString();
       const session = {
+        cookie: { expires, secure: true },
         token: {
           access_token: token,
-          access_token_expires_at: expiresIn,
+          access_token_expires_at: expires,
           tokenUpdatedAt: now.toISOString(),
         },
-        pid,
+        pid: verified.pid,
         locale: 'en',
+        initSessionVerified: true,
       };
 
       const base64PaddingRE = /=/gu;
@@ -234,11 +249,14 @@ const plugin: FastifyPluginAsync = async (fastify) => {
 
       const cookie = `arbeidsflate=${sessionId}.${signature}`;
       const key = `${sessionKeyPrefix}${sessionId}`;
-      await redisClient.set(key, JSON.stringify(session), 'EX', expiresInSeconds);
+      const saved = await redisClient.set(key, JSON.stringify(session), 'PX', ttl, 'NX');
+      if (saved !== 'OK') {
+        return reply.status(500).send({ error: 'Failed to initialize session' });
+      }
 
-      return reply.status(200).send({ cookie, expires: expiresIn });
-    } catch (error) {
-      logger.error(error, 'Error initializing session:');
+      return reply.status(200).send({ cookie, expires });
+    } catch {
+      request.log.error('Could not store verified test session');
       return reply.status(500).send({ error: 'Failed to initialize session' });
     }
   };
