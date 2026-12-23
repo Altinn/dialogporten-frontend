@@ -117,7 +117,7 @@ services:
     build:
       context: .
       dockerfile: ./packages/bff/Dockerfile
-      target: build
+      target: dev
     environment:
       DB_CONNECTION_STRING: postgres://postgres:mysecretpassword@db:5432/dialogporten
       HOSTNAME: https://app.localhost
@@ -168,13 +168,6 @@ services:
             - node_modules/
             - .azure/
             - .git/
-        - action: sync+restart
-          path: ./packages/bff-types-generated/
-          target: /app/packages/bff-types-generated/
-          ignore:
-            - node_modules/
-            - .azure/
-            - .git/
         - action: rebuild
           path: ./packages/node-logger/
           target: /app/packages/node-logger/
@@ -199,7 +192,7 @@ services:
     build:
       context: .
       dockerfile: ./packages/bff/Dockerfile
-      target: build
+      target: dev
     environment:
       DB_CONNECTION_STRING: postgres://postgres:mysecretpassword@db:5432/dialogporten
       HOSTNAME: https://app.localhost
