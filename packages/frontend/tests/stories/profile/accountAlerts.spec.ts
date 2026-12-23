@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { appURLProfileParties } from '../..';
 
 const PARTIES_HEADING = 'Aktører og favoritter';
+const PROFILE_HEADING = 'Dine innstillinger i Altinn';
 const PARTY_BUTTON_NAME = 'Testbedrift AS Org. nr. :';
 const SMS_ROW_NAME = 'Varslinger på SMS';
 const EMAIL_ROW_NAME = 'Varslinger på e-post';
@@ -69,6 +70,8 @@ test.describe('Account Alerts - SMS verification flow', () => {
     // since the breadcrumb has a same-named link that drops the ?mock=true param.
     const sidebar = page.getByRole('navigation', { name: 'Sidemeny' });
     await sidebar.getByRole('link', { name: 'Din profil' }).click();
+    // The sidebar is replaced on every page change, so a click before the new page is ready can be lost.
+    await expect(page.getByRole('heading', { name: PROFILE_HEADING, level: 1 })).toBeVisible();
     await sidebar.getByRole('link', { name: 'Aktører og favoritter' }).click();
     await expect(page.getByRole('heading', { name: PARTIES_HEADING, level: 1 })).toBeVisible();
 
@@ -129,6 +132,8 @@ test.describe('Account Alerts - Email verification flow', () => {
     // since the breadcrumb has a same-named link that drops the ?mock=true param.
     const sidebar = page.getByRole('navigation', { name: 'Sidemeny' });
     await sidebar.getByRole('link', { name: 'Din profil' }).click();
+    // The sidebar is replaced on every page change, so a click before the new page is ready can be lost.
+    await expect(page.getByRole('heading', { name: PROFILE_HEADING, level: 1 })).toBeVisible();
     await sidebar.getByRole('link', { name: 'Aktører og favoritter' }).click();
     await expect(page.getByRole('heading', { name: PARTIES_HEADING, level: 1 })).toBeVisible();
 

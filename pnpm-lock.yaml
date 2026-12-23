@@ -485,8 +485,8 @@ importers:
   packages/frontend:
     dependencies:
       '@altinn/altinn-components':
-        specifier: 0.82.3
-        version: 0.82.3(@types/react@19.2.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 0.83.1
+        version: 0.83.1(@types/react@19.2.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@microsoft/applicationinsights-react-js':
         specifier: 19.4.1
         version: 19.4.1(history@4.10.1)(react@19.2.8)(tslib@2.8.1)
@@ -624,8 +624,8 @@ packages:
   '@adobe/css-tools@4.4.4':
     resolution: {integrity: sha512-Elp+iwUx5rN5+Y8xLt5/GRoG20WGoDCQ/1Fb+1LiGtvwbDavuSk0jhD/eZdckHAuzcDzccnkv+rEjyWfRx18gg==}
 
-  '@altinn/altinn-components@0.82.3':
-    resolution: {integrity: sha512-/1D1UgxV0bdY8Xci6HkJbMImPA9X0jZ/XlZ1FJWIoR3oSF944Kf7yGYvSDILHc0XoUhXHw0xCzgxxCT5IzsB1A==}
+  '@altinn/altinn-components@0.83.1':
+    resolution: {integrity: sha512-OuPQgd+qzUCe4pFBQIlXwzZsbHtXHFgxpkdfhARLMCJvu6qgeGw7vxA5FTrn03Bwl5e8iYcADsNUNHEKPOeJvQ==}
     peerDependencies:
       react: '>=18.3.1 || ^19.0.0'
       react-dom: '>=18.3.1 || ^19.0.0'
@@ -7747,7 +7747,7 @@ snapshots:
 
   '@adobe/css-tools@4.4.4': {}
 
-  '@altinn/altinn-components@0.82.3(@types/react@19.2.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@altinn/altinn-components@0.83.1(@types/react@19.2.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@digdir/designsystemet-css': 1.24.1
       '@digdir/designsystemet-react': 1.24.1(@types/react@19.2.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
