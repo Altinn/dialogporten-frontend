@@ -179,15 +179,17 @@ jobs:
             exit 1
           fi
 
-          if release=$(gh api "repos/$REPOSITORY/releases/tags/$tag" --jq '{draft, prerelease}' 2>&1); then
-            if ! jq -e '.draft == false and .prerelease == true' <<< "$release" >/dev/null; then
+          response=$(gh api --include "repos/$REPOSITORY/releases/tags/$tag" --jq '{draft, prerelease}') || true
+          status=$(awk 'NR == 1 { print $2 }' <<< "$response")
+          if [[ "$status" == '200' ]]; then
+            if ! tail -n 1 <<< "$response" | jq -e '.draft == false and .prerelease == true' >/dev/null; then
               echo "::error::Release $tag already exists, but it is not a published prerelease"
               exit 1
             fi
             echo "Prerelease $tag is already published"
             exit 0
-          elif ! grep -qE '^gh: .* \(HTTP 404\)$' <<< "$release"; then
-            echo "::error::Could not check whether prerelease $tag exists: $release"
+          elif [[ "$status" != '404' ]]; then
+            echo "::error::Could not check whether prerelease $tag exists (HTTP status: ${status:-none})"
             exit 1
           fi
 

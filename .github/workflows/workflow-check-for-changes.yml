@@ -86,6 +86,7 @@ jobs:
               - '.azure/applications/**/*'
               - '.azure/modules/**/*'
               - 'packages/bff/**/*'
+              - 'packages/bff-types-generated/**/*'
               - 'packages/frontend/**/*'
               - 'packages/embeddable-markdown-html/**/*'
               - 'packages/fastify-graphiql/**/*'
