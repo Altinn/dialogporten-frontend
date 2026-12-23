@@ -86,7 +86,7 @@ export class RevocableRedisStore implements SessionStore {
   destroy(sessionId: string, callback: Callback) {
     // A cluster MULTI waits for the slot map even with the offline queue disabled, so logout would hang during an outage.
     if (this.cluster && this.redis.status !== 'ready') {
-      callback(new Error("Cluster isn't ready"));
+      callback(new Error('Session not destroyed: the Redis cluster is not ready'));
       return;
     }
     settle(

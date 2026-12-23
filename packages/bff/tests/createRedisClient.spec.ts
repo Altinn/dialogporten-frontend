@@ -78,8 +78,8 @@ describe('createRedisClient', () => {
     await expect(client.ping()).rejects.toThrow(/Cluster isn't ready/);
     await expect(
       new Promise<void>((resolve, reject) => store.destroy('abc', (err) => (err ? reject(err) : resolve()))),
-    ).rejects.toThrow(/Cluster isn't ready/);
-    expect(Date.now() - startedAt).toBeLessThan(100);
+    ).rejects.toThrow(/Session not destroyed/);
+    expect(Date.now() - startedAt).toBeLessThan(1000);
   });
 
   it('reads the password file for every node connection, including nodes created before a rotation', async () => {

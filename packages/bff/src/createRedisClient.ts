@@ -14,6 +14,19 @@ export interface RedisConfig {
 
 const commandTimeoutMs = 3000;
 
+export const waitUntilReady = (client: RedisClient, timeoutMs = commandTimeoutMs) => {
+  if (!client.isCluster || client.status === 'ready') return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      client.off('ready', done);
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    client.once('ready', done);
+  });
+};
+
 export const createRedisClient = (
   { connectionString, clusterHost, clusterPort, clusterUsername, clusterPasswordFile }: RedisConfig,
   clusterOptions: ClusterOptions = {},

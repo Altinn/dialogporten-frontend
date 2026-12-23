@@ -119,6 +119,18 @@ describe('/api/init-session', () => {
     expect(redisClient.set).not.toHaveBeenCalled();
   });
 
+  it('hash-tags the session key when Redis is a cluster', async () => {
+    Object.assign(redisClient, { isCluster: true });
+    try {
+      const response = await initialize(createToken());
+      expect(response.statusCode).toBe(200);
+      const sessionId = response.json<{ cookie: string }>().cookie.split('=')[1].split('.')[0];
+      expect(vi.mocked(redisClient.set).mock.calls[0][0]).toBe(`sess:{${sessionId}}`);
+    } finally {
+      Object.assign(redisClient, { isCluster: undefined });
+    }
+  });
+
   it('discards legacy test sessions without discarding sessions from normal OIDC login', async () => {
     sessions.set(sessionKey('old-test'), JSON.stringify({ pid, token: { access_token: 'stored-token' } }));
     sessions.set(sessionKey('oidc'), JSON.stringify({ pid, token: { id_token: 'stored-id-token' } }));
