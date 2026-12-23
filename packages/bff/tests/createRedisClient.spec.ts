@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Cluster, Redis } from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { revokedSessionKey, sessionKey } from '../src/auth/sessionStore.ts';
+import { RevocableRedisStore, revokedSessionKey, sessionKey } from '../src/auth/sessionStore.ts';
 import { createRedisClient, type RedisClient, type RedisConfig } from '../src/createRedisClient.ts';
 
 const baseConfig: RedisConfig = {
@@ -42,7 +42,7 @@ describe('createRedisClient', () => {
     );
 
     expect(client).toBeInstanceOf(Cluster);
-    expect((client as Cluster).options).toMatchObject({ autoPipeliningIgnoredCommands: ['eval'] });
+    expect((client as Cluster).options).toMatchObject({ enableAutoPipelining: false, enableOfflineQueue: false });
     expect((client as Cluster).options.redisOptions).toMatchObject({ username: 'app', enableReadyCheck: false });
   });
 
@@ -63,6 +63,23 @@ describe('createRedisClient', () => {
     expect(['connecting', 'reconnecting']).toContain(client.status);
     expect((client as Cluster).options.redisOptions?.commandTimeout).toBeGreaterThan(0);
     expect((client as Cluster).options.enableReadyCheck).toBe(false);
+  });
+
+  it('rejects commands and logout at once while the first slot map is still being discovered', async () => {
+    client = createRedisClient(
+      { ...baseConfig, clusterHost: 'valkey-bff.product-arbeidsflate.svc.cluster.local' },
+      { dnsLookup: () => {} },
+    ) as Cluster;
+    const store = new RevocableRedisStore(client);
+    expect(client.status).toBe('connecting');
+
+    const startedAt = Date.now();
+    await expect(client.get('key')).rejects.toThrow(/Cluster isn't ready/);
+    await expect(client.ping()).rejects.toThrow(/Cluster isn't ready/);
+    await expect(
+      new Promise<void>((resolve, reject) => store.destroy('abc', (err) => (err ? reject(err) : resolve()))),
+    ).rejects.toThrow(/Cluster isn't ready/);
+    expect(Date.now() - startedAt).toBeLessThan(100);
   });
 
   it('reads the password file for every node connection, including nodes created before a rotation', async () => {

@@ -30,9 +30,9 @@ export const createRedisClient = (
   };
 
   const cluster = new Cluster([{ host: clusterHost, port: clusterPort }], {
-    enableAutoPipelining: true,
-    // Auto-pipelining routes a command by its first argument, which for EVAL is the script, not a key.
-    autoPipeliningIgnoredCommands: ['eval'],
+    // Cluster auto-pipelining waits for the first slot map regardless of the offline queue, and it crashes on a command
+    // for a slot missing from a partial slot map.
+    enableAutoPipelining: false,
     // While no node is reachable the cluster would queue commands until it reconnects, hanging requests during an outage.
     enableOfflineQueue: false,
     // The cluster ready check runs after the slots refresh, while commands resumed by that refresh already hit the

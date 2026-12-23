@@ -270,3 +270,44 @@ describe.each([
     expect(ttl).toBeLessThanOrEqual(revokedSessionTtlSeconds);
   });
 });
+
+describe('cluster client against a Valkey that serves only part of the slots', () => {
+  it('survives a read issued before slot discovery and serves the missing slots once they are assigned', async () => {
+    const container = await new GenericContainer('valkey/valkey:9.2.2-alpine')
+      .withCommand(['valkey-server', '--cluster-enabled', 'yes', '--cluster-announce-ip', '127.0.0.1'])
+      .withExposedPorts(6379)
+      .start();
+    const host = container.getHost();
+    const port = container.getMappedPort(6379);
+    const admin = new Redis(port, host);
+    await admin.call('CLUSTER', 'ADDSLOTSRANGE', '0', '8191');
+    const client = createRedisClient(
+      { connectionString: '', clusterHost: host, clusterPort: port, clusterUsername: '', clusterPasswordFile: '' },
+      { natMap: () => ({ host, port }) },
+    );
+    client.on('error', () => {});
+    client.on('node error', () => {});
+    // Slot 16148, outside the assigned range.
+    const key = sessionKey('def', true);
+
+    try {
+      await expect(client.get(key)).rejects.toThrow();
+      await vi.waitFor(() => expect(client.status).toBe('ready'), { timeout: 10_000, interval: 50 });
+
+      await admin.call('CLUSTER', 'ADDSLOTSRANGE', '8192', '16383');
+      await vi.waitFor(async () => expect(await admin.call('CLUSTER', 'INFO')).toContain('cluster_state:ok'), {
+        timeout: 10_000,
+        interval: 100,
+      });
+      await vi.waitFor(async () => expect(await client.set(key, 'value')).toBe('OK'), {
+        timeout: 10_000,
+        interval: 100,
+      });
+      expect(await client.get(key)).toBe('value');
+    } finally {
+      client.disconnect();
+      admin.disconnect();
+      await container.stop();
+    }
+  });
+});
