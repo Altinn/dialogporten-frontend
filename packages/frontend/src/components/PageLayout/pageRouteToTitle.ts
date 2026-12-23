@@ -14,7 +14,7 @@ export const getPageRouteTitle = (route: PageRoutes): string => {
     [PageRoutes.partiesOverview]: 'parties',
     [PageRoutes.notifications]: 'notifications',
     [PageRoutes.error]: 'error',
-    [PageRoutes.redirect]: 'redirect',
+    [PageRoutes.redirect]: '',
   };
   if (routeMap[route]) {
     return t('route.titles.' + routeMap[route]);
