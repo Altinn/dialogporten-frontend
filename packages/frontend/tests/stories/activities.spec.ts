@@ -352,7 +352,7 @@ test.describe('Activity log filter on a phone', () => {
     await expect(activityLog).toBeVisible();
 
     await activityLog.getByRole('button', { name: 'Alle typer' }).click();
-    await filterDrawer.getByRole('option', { name: 'Varsler' }).click();
+    await filterDrawer.getByRole('checkbox', { name: 'Varsler' }).click();
     await filterDrawer.getByRole('button', { name: 'Vis alle resultater' }).click();
     await expect(filterDrawer).toBeHidden();
     await expect(activityLog).toBeVisible();
@@ -365,7 +365,7 @@ test.describe('Activity log filter on a phone', () => {
     await expect(activityLog).toBeVisible();
 
     await activityLog.getByRole('button', { name: 'Varsler' }).click();
-    await filterDrawer.getByRole('option', { name: 'Alle typer' }).click();
+    await filterDrawer.getByRole('button', { name: 'Alle typer' }).click();
     await expect(filterDrawer).toBeHidden();
     await expect(activityLog).toBeVisible();
     await expect(activityEntry).toBeVisible();

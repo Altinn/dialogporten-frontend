@@ -179,33 +179,9 @@ For rolling back a release, see [Rollback](../rollback/).
 
 ### 7. Deployment Lag Monitoring
 
-To ensure timely production deployments and maintain deployment cadence, an automated deployment lag monitoring system tracks when production deployments are falling behind staging deployments.
+The deployment lag monitor reads the live BFF versions from `/api/health` in staging and production. GitHub releases provide the release count and publication date used to decide when to send a Slack alert.
 
-#### How It Works
-- **Automatic Monitoring**: Runs daily at 9:00 AM UTC (11:00 AM CET)
-- **Manual Trigger**: Can be triggered manually via GitHub Actions
-- **Slack Notifications**: Sends alerts when production is significantly behind staging
-
-#### Notification Triggers
-A Slack notification is sent when any of these conditions are met:
-- More than 2 days since last production deployment AND more than 1 release behind
-- More than 7 days since last production deployment (regardless of release count)  
-- More than 5 releases behind (regardless of time)
-
-#### Severity Levels
-- 🟢 **LOW**: < 7 days AND < 5 releases behind
-- 🟡 **MEDIUM**: 7-14 days OR 5-10 releases behind
-- 🔴 **HIGH**: > 14 days OR > 10 releases behind
-
-#### Notification Details
-Slack notifications include:
-- Current staging and production versions
-- Number of releases production is behind
-- Days since last production deployment
-- Recent commits not yet in production
-- Quick action buttons for viewing differences and deploying
-
-For detailed configuration and customization options, see [Deployment Lag Monitoring Documentation](../deployment-lag-monitoring/).
+See [Deployment Lag Monitoring](../deployment-lag-monitoring/) for the schedule, alert thresholds, and configuration.
 
 ### 8. Visual Workflow
 
