@@ -11,9 +11,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: write
-  packages: write
+  contents: read
 
 jobs:
   release-please:
@@ -33,6 +31,9 @@ jobs:
     name: Build and publish docker images
     needs: [release-please]
     if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/workflow-docker-build-and-push.yml
     secrets:
       GCR_PASSWORD: ${{ secrets.GITHUB_TOKEN }}

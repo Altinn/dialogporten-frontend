@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-    pull-requests: write
+  contents: read
 
 concurrency:
   group: ${{ github.ref }}

@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.199.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.198.1...v1.199.0) (2026-12-23)
+
+
+### Features
+
+* **ContextMenu:** open full screen with a heading below desktop width ([#4979](https://github.com/Altinn/dialogporten-frontend/issues/4979)) ([3bda229](https://github.com/Altinn/dialogporten-frontend/commit/3bda2299703d3938c903907300c8666b767f1200))
+
+
+### Bug Fixes
+
+* **ci:** keep deployment success Slack message under block text limit ([#4972](https://github.com/Altinn/dialogporten-frontend/issues/4972)) ([33b1357](https://github.com/Altinn/dialogporten-frontend/commit/33b13574bf404fa037544a8c7a16a9fc75d66a85))
+* **ci:** use live BFF versions for deployment lag alerts ([#4977](https://github.com/Altinn/dialogporten-frontend/issues/4977)) ([d2fc1f3](https://github.com/Altinn/dialogporten-frontend/commit/d2fc1f3e959ddcda1b49f9ff6d788d8299fcfe29))
+
 ## [1.198.1](https://github.com/Altinn/dialogporten-frontend/compare/v1.198.0...v1.198.1) (2026-12-21)
 
 
