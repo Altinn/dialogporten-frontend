@@ -10,14 +10,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref_name }}
 
 permissions:
-  actions: read
-  contents: write
-  pull-requests: write
-  packages: write
-  id-token: write
-  security-events: write
-  pages: write
-  issues: write
+  contents: read
 
 jobs:
   generate-git-short-sha:
@@ -33,6 +26,10 @@ jobs:
     uses: ./.github/workflows/workflow-check-for-changes.yml
 
   build-and-test:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
     uses: ./.github/workflows/workflow-build-and-test.yml
     needs: [check-for-changes, get-current-version, generate-git-short-sha]
     if: ${{ github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasApplicationChanges == 'true' }}
@@ -43,6 +40,9 @@ jobs:
   docker-build-and-push:
     name: Build and publish docker images
     if: ${{ github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasApplicationChanges == 'true' }}
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/workflow-docker-build-and-push.yml
     needs:
       [
@@ -76,9 +76,15 @@ jobs:
       MANIFESTS_APP_PRIVATE_KEY: ${{ secrets.MANIFESTS_APP_PRIVATE_KEY }}
 
   deploy-documentation:
+    permissions:
+      pages: write
+      id-token: write
     uses: ./.github/workflows/workflow-deploy-docs.yml
 
   deploy-infrastructure:
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-deploy-infrastructure.yml
     needs: [generate-git-short-sha, check-for-changes, get-current-version]
     if: ${{ github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasInfrastructureChanges == 'true' }}
@@ -105,6 +111,9 @@ jobs:
         build-and-test,
       ]
     if: ${{ always() && !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasApplicationChanges == 'true') }}
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-upload-source-maps.yml
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -129,6 +138,9 @@ jobs:
       ]
     # we want deployment of apps to be dependent on deployment of infrastructure, but if infrastructure is skipped, we still want to deploy the apps
     if: ${{ always() && !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasApplicationChanges == 'true') }}
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-deploy-apps.yml
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -211,6 +223,10 @@ jobs:
     name: Tag deployed PRs and issues for test
     needs: [deploy-apps, deploy-infrastructure, get-previous-deployed-sha]
     if: ${{ always() && !failure() && !cancelled() && github.event_name == 'push' && needs.deploy-apps.outputs.deployment_executed == 'true' }}
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     uses: ./.github/workflows/workflow-tag-issues-with-environment.yml
     with:
       environment-label: at23
