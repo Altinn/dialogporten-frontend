@@ -59,13 +59,15 @@ on:
         type: boolean
 
 permissions:
-  id-token: write
   contents: read
 run-name: ${{ inputs.tag }} ${{ inputs.browserVus }}/${{ inputs.bffVus }}/${{ inputs.duration }}/${{ inputs.parallelism }}
 jobs:
   k6-performance-tests:
     runs-on: self-hosted
     environment: test
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

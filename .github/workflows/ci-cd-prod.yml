@@ -16,9 +16,6 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
-  issues: write
-  pull-requests: write
 
 jobs:
   resolve-version:
@@ -166,6 +163,9 @@ jobs:
 
   deploy-infrastructure:
     name: Deploy infrastructure to prod
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-deploy-infrastructure.yml
     needs: [resolve-version, check-version-is-not-older, check-for-changes]
     if: needs.check-version-is-not-older.outputs.attempt == github.run_attempt && needs.check-for-changes.outputs.hasInfrastructureChanges == 'true'
@@ -204,6 +204,9 @@ jobs:
           needs.check-version-is-not-older.outputs.attempt == github.run_attempt &&
           needs.check-version-is-not-older.outputs.apps_already_at_target != 'true' &&
           needs.check-for-changes.outputs.hasApplicationChanges == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-upload-source-maps.yml
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -225,6 +228,9 @@ jobs:
           needs.check-version-is-not-older.outputs.attempt == github.run_attempt &&
           needs.check-version-is-not-older.outputs.apps_already_at_target != 'true' &&
           needs.check-for-changes.outputs.hasApplicationChanges == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-deploy-apps.yml
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -332,6 +338,10 @@ jobs:
       ${{ always() && !failure() && !cancelled() &&
           needs.check-version-is-not-older.outputs.attempt == github.run_attempt &&
           needs.deploy-apps.outputs.deployment_executed == 'true' }}
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     uses: ./.github/workflows/workflow-tag-issues-with-environment.yml
     with:
       environment-label: prod

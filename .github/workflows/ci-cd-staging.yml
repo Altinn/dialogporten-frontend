@@ -11,9 +11,6 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
-  issues: write
-  pull-requests: write
 
 jobs:
   get-versions-from-github:
@@ -33,6 +30,9 @@ jobs:
       apps_base_sha: ${{ needs.get-versions-from-github.outputs.apps_version_sha }}
 
   deploy-infrastructure:
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-deploy-infrastructure.yml
     needs: [check-for-changes]
     if: ${{ github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasInfrastructureChanges == 'true' }}
@@ -66,6 +66,9 @@ jobs:
     name: Upload source maps to Application Insights
     needs: [check-for-changes, deploy-infrastructure]
     if: ${{ always() && !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasApplicationChanges == 'true') }}
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-upload-source-maps.yml
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -83,6 +86,9 @@ jobs:
     needs: [check-for-changes, deploy-infrastructure, upload-source-maps]
     # we want deployment of apps to be dependent on deployment of infrastructure, but if infrastructure is skipped, we still want to deploy the apps
     if: ${{ always() && !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasApplicationChanges == 'true') }}
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-deploy-apps.yml
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -125,6 +131,9 @@ jobs:
   publish-node-logger-to-npm:
     needs: [check-for-changes, deploy-apps]
     if: ${{ always() && !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasNodeLoggerChanges == 'true') }}
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/dispatch-publish-npm-package.yml
     with:
       version: ${{ github.event.client_payload.version }}
@@ -183,6 +192,10 @@ jobs:
     name: Tag deployed PRs and issues for staging
     needs: [deploy-apps, deploy-infrastructure]
     if: ${{ always() && !failure() && !cancelled() && needs.deploy-apps.outputs.deployment_executed == 'true' }}
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     uses: ./.github/workflows/workflow-tag-issues-with-environment.yml
     with:
       environment-label: tt02
