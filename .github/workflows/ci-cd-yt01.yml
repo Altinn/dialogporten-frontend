@@ -11,9 +11,6 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
-  issues: write
-  pull-requests: write
 
 jobs:
   get-versions-from-github:
@@ -33,6 +30,9 @@ jobs:
       apps_base_sha: ${{ needs.get-versions-from-github.outputs.apps_version_sha }}
 
   deploy-infrastructure:
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-deploy-infrastructure.yml
     needs: [check-for-changes]
     if: ${{ github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasInfrastructureChanges == 'true' }}
@@ -66,6 +66,9 @@ jobs:
     name: Upload source maps to Application Insights
     needs: [check-for-changes, deploy-infrastructure]
     if: ${{ always() && !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasApplicationChanges == 'true') }}
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-upload-source-maps.yml
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -82,6 +85,9 @@ jobs:
     name: Deploy apps to YT01
     needs: [check-for-changes, deploy-infrastructure, upload-source-maps]
     if: ${{ always() && !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || needs.check-for-changes.outputs.hasApplicationChanges == 'true') }}
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/workflow-deploy-apps.yml
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -165,6 +171,10 @@ jobs:
     name: Tag deployed PRs and issues for yt01
     needs: [deploy-apps, deploy-infrastructure]
     if: ${{ always() && !failure() && !cancelled() && needs.deploy-apps.outputs.deployment_executed == 'true' }}
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     uses: ./.github/workflows/workflow-tag-issues-with-environment.yml
     with:
       environment-label: yt01

@@ -13,7 +13,7 @@ See [Feature Flags](../../featureflags/featureflags/).
 
 ### Production
 
-**CI/CD Production** (`ci-cd-prod.yml`) only moves forward. It fails if the version is older than the apps or infrastructure version stored for production (`LATEST_DEPLOYED_APPS_VERSION` and `LATEST_DEPLOYED_INFRA_VERSION`). Redeploying the same version is allowed.
+**CI/CD Production** (`ci-cd-prod.yml`) only moves forward. It fails if the version is older than the apps or infrastructure version stored for production (`LATEST_DEPLOYED_APPS_VERSION` and `LATEST_DEPLOYED_INFRA_VERSION`). A [hotfix](../ci-cddeployments/#production-hotfix) version like `1.23.4-hotfixabc1234` counts as newer than `1.23.4`. A second hotfix on the same base release must include the previously deployed hotfix commit. Use **Deploy Apps (Manual)** to roll back to an earlier hotfix or to the base release.
 
 To roll back, run **Deploy Apps (Manual)** (`dispatch-deploy-apps.yml`):
 
@@ -24,8 +24,7 @@ To roll back, run **Deploy Apps (Manual)** (`dispatch-deploy-apps.yml`):
 The manual workflows do not update the manifests repository or the stored deployed version. After a rollback:
 
 - The stored version is still the release you rolled back from, so the next CI/CD Production deploy must use that version or a newer one.
-- Change detection in that deploy compares `main` against the release you rolled back from, not the version running in production.
-  If nothing relevant changed since then, the apps or infrastructure are skipped and production stays on the rolled-back version. **Check in the run that "Deploy apps to prod" actually ran.**
+- Change detection compares the requested tag with the stored version for each component. Requesting the stored version again produces an empty comparison for that component, so it may remain on the rolled-back version. **Check in the run that "Deploy apps to prod" actually ran.**
 
 ### Other environments
 

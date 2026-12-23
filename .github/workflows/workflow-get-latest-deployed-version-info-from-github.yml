@@ -7,6 +7,10 @@ on:
         description: "Environment to get latest deployed versions for (e.g., staging, prod, yt01)"
         required: true
         type: string
+      resolve_hotfix_base:
+        description: "Resolve the hotfix base and check it against both deployed components"
+        type: boolean
+        default: false
     secrets:
       GH_TOKEN:
         required: true
@@ -23,6 +27,18 @@ on:
       apps_version:
         description: "Latest deployed applications version (e.g., 1.23.4)"
         value: ${{ jobs.get-versions.outputs.apps_version }}
+      read_attempt:
+        description: "Workflow attempt that read the deployed versions"
+        value: ${{ jobs.get-versions.outputs.read_attempt }}
+      hotfix_base_version:
+        description: "Newest deployed version selected for the hotfix base comparison"
+        value: ${{ jobs.get-versions.outputs.hotfix_base_version }}
+      hotfix_base_sha:
+        description: "Commit of the selected hotfix base"
+        value: ${{ jobs.get-versions.outputs.hotfix_base_sha }}
+      hotfix_base_has_changes:
+        description: "Whether using the hotfix base would change either deployed component"
+        value: ${{ jobs.check-hotfix-base.outputs.hasInfrastructureChanges == 'true' || jobs.check-hotfix-base.outputs.hasApplicationChanges == 'true' }}
 
 jobs:
   get-versions:
@@ -36,6 +52,9 @@ jobs:
       apps_version_sha: ${{ steps.get-apps-sha.outputs.sha }}
       infra_version: ${{ steps.get-infra-sha.outputs.version }}
       apps_version: ${{ steps.get-apps-sha.outputs.version }}
+      read_attempt: ${{ steps.read-attempt.outputs.attempt }}
+      hotfix_base_version: ${{ steps.hotfix-base.outputs.version }}
+      hotfix_base_sha: ${{ steps.hotfix-base.outputs.sha }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,17 +64,92 @@ jobs:
       - name: Get Infra SHA
         id: get-infra-sha
         if: vars.LATEST_DEPLOYED_INFRA_VERSION != ''
+        env:
+          VERSION: ${{ vars.LATEST_DEPLOYED_INFRA_VERSION }}
         run: |
-          SHA=$(git rev-list -n 1 v${{ vars.LATEST_DEPLOYED_INFRA_VERSION }})
-          echo "Getting SHA for infra version v${{ vars.LATEST_DEPLOYED_INFRA_VERSION }}: $SHA"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          echo "version=${{ vars.LATEST_DEPLOYED_INFRA_VERSION }}" >> "$GITHUB_OUTPUT"
+          sha=$(git rev-parse --verify "refs/tags/v${VERSION}^{commit}")
+          echo "Infra version v$VERSION: $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Get Apps SHA
         id: get-apps-sha
         if: vars.LATEST_DEPLOYED_APPS_VERSION != ''
+        env:
+          VERSION: ${{ vars.LATEST_DEPLOYED_APPS_VERSION }}
         run: |
-          SHA=$(git rev-list -n 1 v${{ vars.LATEST_DEPLOYED_APPS_VERSION }})
-          echo "Getting SHA for apps version v${{ vars.LATEST_DEPLOYED_APPS_VERSION }}: $SHA"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          echo "version=${{ vars.LATEST_DEPLOYED_APPS_VERSION }}" >> "$GITHUB_OUTPUT"
+          sha=$(git rev-parse --verify "refs/tags/v${VERSION}^{commit}")
+          echo "Apps version v$VERSION: $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Select hotfix base from deployed versions
+        id: hotfix-base
+        if: inputs.resolve_hotfix_base
+        env:
+          APPS_VERSION: ${{ steps.get-apps-sha.outputs.version }}
+          APPS_SHA: ${{ steps.get-apps-sha.outputs.sha }}
+          INFRA_VERSION: ${{ steps.get-infra-sha.outputs.version }}
+          INFRA_SHA: ${{ steps.get-infra-sha.outputs.sha }}
+        run: |
+          set -euo pipefail
+          version_pattern='^[0-9]+\.[0-9]+\.[0-9]+(-hotfix[0-9a-f]+)?$'
+          if [[ ! "$APPS_VERSION" =~ $version_pattern || ! "$INFRA_VERSION" =~ $version_pattern ]]; then
+            echo "::error::A hotfix needs valid deployed versions for both apps and infrastructure. Found apps '$APPS_VERSION' and infrastructure '$INFRA_VERSION'"
+            exit 1
+          fi
+
+          apps_base=${APPS_VERSION%%-hotfix*}
+          infra_base=${INFRA_VERSION%%-hotfix*}
+          version=$APPS_VERSION
+          sha=$APPS_SHA
+          if [[ "$apps_base" == "$infra_base" ]]; then
+            # Hotfix suffixes are commit IDs. Git history determines their order within one release.
+            if git merge-base --is-ancestor "$APPS_SHA" "$INFRA_SHA"; then
+              version=$INFRA_VERSION
+              sha=$INFRA_SHA
+            elif ! git merge-base --is-ancestor "$INFRA_SHA" "$APPS_SHA"; then
+              echo "::error::Prod apps v$APPS_VERSION and infrastructure v$INFRA_VERSION have diverged. Reconcile the deployed versions before building another hotfix"
+              exit 1
+            fi
+          elif printf '%s\n' "$apps_base" "$infra_base" | sort -V -C; then
+            version=$INFRA_VERSION
+            sha=$INFRA_SHA
+          fi
+
+          echo "Hotfix base: v$version ($sha)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the running production BFF version
+        if: inputs.environment == 'prod' && inputs.resolve_hotfix_base
+        env:
+          EXPECTED_VERSION: ${{ steps.get-apps-sha.outputs.version }}
+        run: |
+          set -euo pipefail
+          health_url='https://af.altinn.no/api/health'
+          # The BFF can report its version even when a health check fails.
+          if ! version=$(curl --silent --show-error --connect-timeout 5 --max-time 65 "$health_url" \
+            | jq -er '.version | strings | select(length > 0 and (test("[[:cntrl:]]") | not))'); then
+            echo "::error::Could not confirm the running prod BFF version at $health_url"
+            exit 1
+          fi
+          if [[ "$version" != "$EXPECTED_VERSION" ]]; then
+            echo "::error::Prod BFF reports version '$version', but LATEST_DEPLOYED_APPS_VERSION is '$EXPECTED_VERSION'. Reconcile the prod app revisions and stored version before retrying"
+            exit 1
+          fi
+          echo "Prod BFF version matches LATEST_DEPLOYED_APPS_VERSION ($version)"
+
+      - name: Record deploy state read attempt
+        id: read-attempt
+        run: echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+  check-hotfix-base:
+    name: Compare hotfix base with deployed components
+    needs: [get-versions]
+    if: inputs.resolve_hotfix_base && needs.get-versions.outputs.apps_version_sha != needs.get-versions.outputs.infra_version_sha
+    uses: ./.github/workflows/workflow-check-for-changes.yml
+    with:
+      infra_base_sha: ${{ needs.get-versions.outputs.infra_version_sha }}
+      apps_base_sha: ${{ needs.get-versions.outputs.apps_version_sha }}
+      target_sha: ${{ needs.get-versions.outputs.hotfix_base_sha }}
