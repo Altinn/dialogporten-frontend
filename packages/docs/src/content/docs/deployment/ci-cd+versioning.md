@@ -12,8 +12,9 @@ title: "CI/CD Version Tracking and Change Detection"
 
 1. **Version Comparison**
    - Retrieves latest deployed versions from GitHub environment variables
-   - Compares current deployment version with last deployed version
-   - Uses git commit SHAs to determine exact changes between versions
+   - Compares the requested production tag's commit with the last deployed commit for each component
+   - Uses the requested commit for the production deployment as well
+   - Checks that a production hotfix extends the newest deployed tag and that the base matches the deployed files for both components
 
 2. **Change Categories Tracked**
    ```yaml
@@ -33,6 +34,8 @@ title: "CI/CD Version Tracking and Change Detection"
 
 ## 3. Implementation Example
 
+In production, `resolve-version` supplies the requested tag's commit SHA and `check-version-is-not-older` checks it against the deployed versions before the comparison runs.
+
 ```yaml
 # Getting latest deployed versions
 get-versions-from-github:
@@ -46,11 +49,12 @@ get-versions-from-github:
 # Checking for changes
 check-for-changes:
   name: Check for changes
-  needs: [get-versions-from-github]
+  needs: [resolve-version, get-versions-from-github, check-version-is-not-older]
   uses: ./.github/workflows/workflow-check-for-changes.yml
   with:
     infra_base_sha: ${{ needs.get-versions-from-github.outputs.infra_version_sha }}
     apps_base_sha: ${{ needs.get-versions-from-github.outputs.apps_version_sha }}
+    target_sha: ${{ needs.resolve-version.outputs.sha }}
 ```
 
 ## 4. Example Workflow
@@ -80,4 +84,3 @@ check-for-changes:
    - LATEST_DEPLOYED_INFRA_VERSION remains at v1.2.1
    - LATEST_DEPLOYED_APPS_VERSION updated to v1.2.3
    ```
-   

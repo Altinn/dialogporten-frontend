@@ -14,6 +14,7 @@ import type { ProfileType } from '../api/hooks/useParties.ts';
 import { EXPIRED_URL, UNAUTHORIZED_URL } from '../constants/sentinelUrls.ts';
 import { getPreferredPropertyByLocale, type LocalizationObject } from '../i18n/property.ts';
 import type { FormatFunction, Locale } from '../i18n/useDateFnsLocale.tsx';
+import { getClockFormatString } from './date.ts';
 import type { OrganizationOutput } from './organizations.ts';
 
 export interface TransmissionNavigationalActionProps {
@@ -183,11 +184,6 @@ const isTransmissionUnread = (id: string, type: TransmissionType, activities?: D
   return !activities?.some(
     (activity) => activity.transmissionId === id && activity.type === ActivityType.TransmissionOpened,
   );
-};
-
-const getClockFormatString = () => {
-  const clockPrefix = t('word.clock_prefix');
-  return `do MMMM yyyy ${clockPrefix ? `'${clockPrefix}' ` : ''}HH.mm`;
 };
 
 const createTransmissionItem = ({

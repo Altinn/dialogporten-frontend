@@ -64,6 +64,7 @@ Three parallel workflows are triggered:
 - **Manual Trigger Required** (`ci-cd-prod.yml`)
 - Requires specific version input
 - Only moves forward: fails if the version is older than the one in production. Use **Deploy Apps (Manual)** to roll back, see [Rollback](../rollback/)
+- Accepts hotfix versions like `1.23.4-hotfixabc1234`. A hotfix counts as newer than its base version `1.23.4` and older than the next release
 - Full deployment process:
   - Version verification
   - Infrastructure deployment
@@ -91,6 +92,7 @@ Development → Main Branch → Test → [YT01 + Staging] → Production
 Available manual workflows for all environments:
 - `dispatch-deploy-infrastructure.yml` (**Deploy Infrastructure (Manual)**): Infrastructure deployment
 - `dispatch-deploy-apps.yml` (**Deploy Apps (Manual)**): Application deployment
+- `dispatch-build-hotfix-prod.yml` (**Build Production Hotfix Release**): Builds a production hotfix outside the normal release flow, see [Production hotfix](#production-hotfix)
 
 #### Using `dispatch-deploy-apps.yml`
 
@@ -121,6 +123,36 @@ The `dispatch-deploy-infrastructure.yml` workflow is used for deploying infrastr
 
 This workflow facilitates the deployment of infrastructure to the specified environment, using the version details provided.
 
+#### Production hotfix
+
+Release images are only built when release-please creates a release on `main`, so a normal release ships everything merged since the last one.
+**Build Production Hotfix Release** (`dispatch-build-hotfix-prod.yml`) ships a fix on top of the release running in production instead. It skips test, staging and yt01, but the deploy itself still goes through **CI/CD Production**, so the manifests repository, the stored version, issue tagging and Slack and Swarmia reporting work as usual.
+It follows the hotfix workflow in [Altinn/dialogporten](https://github.com/Altinn/dialogporten/blob/main/docs/CI-CD.md#out-of-band-deploys).
+
+1. Review and merge the fix through a PR to `main`. Use the SHA of the fix commit on `main` for the backport.
+2. Read `LATEST_DEPLOYED_APPS_VERSION` and `LATEST_DEPLOYED_INFRA_VERSION` in the GitHub `prod` environment. Cut `hotfix/<name>` from the newer of those two deployed releases. For hotfixes on the same release, use the tag whose commit includes the other deployed commit. Cherry-pick the fix with `-x` to record its original SHA, then push the branch.
+   ```bash
+   git fetch origin --tags
+   git switch -c hotfix/my-fix v1.23.4
+   git cherry-pick -x FIX_COMMIT_SHA
+   git push -u origin hotfix/my-fix
+   ```
+   For example, if apps are on `1.23.4` and infrastructure is on `1.23.5`, use `v1.23.5` when its app files match the deployed app version. Keep the hotfix suffix if the selected tag already includes a hotfix.
+   After a manual rollback, verify that the stored versions reflect the deployment before using this workflow. See [Rollback](../rollback/).
+3. Run **Build Production Hotfix Release** from `main` with **ref** = `hotfix/<name>`.
+   GitHub only lists a workflow under "Run workflow" for a branch that contains it, and a branch cut from an older tag may not, so the workflow runs from `main` and takes the branch as input.
+   It builds and pushes the images, then creates the tag `v<base version>-hotfix<short sha>` and a GitHub prerelease. The tag uses the first eight characters of the commit SHA. The run summary shows the version.
+   If a run fails partway through, start a new run or select **Re-run all jobs** with the branch still pointing to the same commit. The workflow verifies the full commit SHA on existing images, publishes any missing images and finishes the prerelease. Existing tags or images for a different commit cause the run to fail.
+   The workflow checks the branch against the selected production tag before it publishes images. A release that is only in staging is rejected. If the selected tag would change either deployed component before the fix is applied, reconcile the production versions first. Carry fixes from `main` with cherry-picks to keep unrelated commits out of the backport.
+4. Optionally deploy the version to staging first with **Deploy Apps (Manual)**, using the workflow from the tag `v<hotfix version>`. The next release overwrites it there.
+5. Run **CI/CD Production** from `main` with the hotfix version, e.g. `1.23.4-hotfixabc1234d`.
+   The workflow checks the base against the current production versions again, then uses the hotfix tag's commit for change detection and deployment. If production has moved to another base since the build, rebuild the hotfix from the current production tag.
+   To finish a partial deployment, start **CI/CD Production** again with the same hotfix version, or select **Re-run all jobs** on the failed run. The workflow reads the current production versions and can finish the rollout when the same version and commit are already recorded for one component. It skips the apps or infrastructure already at that commit and stops if production has moved ahead.
+
+Both workflows check the version returned by [the prod BFF health endpoint](https://af.altinn.no/api/health) before proceeding. If the response has no usable version or the version differs from `LATEST_DEPLOYED_APPS_VERSION`, check the running app revisions and reconcile the stored version before retrying. A rollback or a deployment that reaches the BFF before the frontend can leave these versions out of sync.
+
+To roll back a hotfix, use **Deploy Apps (Manual)** with the previous version, see [Rollback](../rollback/). CI/CD Production refuses to go from a hotfix back to its base version.
+
 #### Application deploy order
 
 All pipelines that deploy applications to Azure Container Apps, including **Deploy Apps (Manual)**, use `workflow-deploy-apps.yml`. It runs the migration job (when enabled), then deploys the BFF, then the frontend. The frontend deploy starts only after the new BFF revision is healthy. If the BFF deploy fails or times out, the frontend is not deployed, so a new frontend never runs against an old BFF.
@@ -147,33 +179,9 @@ For rolling back a release, see [Rollback](../rollback/).
 
 ### 7. Deployment Lag Monitoring
 
-To ensure timely production deployments and maintain deployment cadence, an automated deployment lag monitoring system tracks when production deployments are falling behind staging deployments.
+The deployment lag monitor reads the live BFF versions from `/api/health` in staging and production. GitHub releases provide the release count and publication date used to decide when to send a Slack alert.
 
-#### How It Works
-- **Automatic Monitoring**: Runs daily at 9:00 AM UTC (11:00 AM CET)
-- **Manual Trigger**: Can be triggered manually via GitHub Actions
-- **Slack Notifications**: Sends alerts when production is significantly behind staging
-
-#### Notification Triggers
-A Slack notification is sent when any of these conditions are met:
-- More than 2 days since last production deployment AND more than 1 release behind
-- More than 7 days since last production deployment (regardless of release count)  
-- More than 5 releases behind (regardless of time)
-
-#### Severity Levels
-- 🟢 **LOW**: < 7 days AND < 5 releases behind
-- 🟡 **MEDIUM**: 7-14 days OR 5-10 releases behind
-- 🔴 **HIGH**: > 14 days OR > 10 releases behind
-
-#### Notification Details
-Slack notifications include:
-- Current staging and production versions
-- Number of releases production is behind
-- Days since last production deployment
-- Recent commits not yet in production
-- Quick action buttons for viewing differences and deploying
-
-For detailed configuration and customization options, see [Deployment Lag Monitoring Documentation](../deployment-lag-monitoring/).
+See [Deployment Lag Monitoring](../deployment-lag-monitoring/) for the schedule, alert thresholds, and configuration.
 
 ### 8. Visual Workflow
 

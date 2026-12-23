@@ -37,6 +37,7 @@ import { useErrorLogger } from '../../hooks/useErrorLogger';
 import { useFormat } from '../../i18n/useDateFnsLocale.tsx';
 import { getDueAtProps } from '../../pages/Inbox/dueAt.ts';
 import { getDialogStatus } from '../../pages/Inbox/status.ts';
+import { getClockFormatString } from '../../utils/date.ts';
 import type { TimelineSegmentWithTransmissions, TransmissionItemWithMeta } from '../../utils/transmissions.ts';
 import { ActivityLogModal } from '../ActivityLog/ActivityLogModal.tsx';
 import type { ActivityLogOpenSource } from '../ActivityLog/useActivityLogTelemetry.ts';
@@ -328,6 +329,7 @@ export const DialogDetails = ({
   const [actionIdUpdating, setActionIdUpdating] = useState<string>('');
   const [showAllTransmissions, setShowAllTransmissions] = useState<boolean>(false);
   const format = useFormat();
+  const formatString = getClockFormatString();
 
   onMessageEvent((eventData: DialogEventData) => {
     if (
@@ -383,7 +385,7 @@ export const DialogDetails = ({
         id: dialogHistoryItem.id,
         kind: dialogHistoryItem.type,
         datetime: dialogHistoryItem.date,
-        byline: entry?.datetime ? format(entry.datetime, 'do MMMM yyyy HH.mm') : '',
+        byline: entry?.datetime ? format(entry.datetime, formatString) : '',
         summary: entry?.summary,
       };
     });
@@ -428,8 +430,6 @@ export const DialogDetails = ({
     );
   }
 
-  const clockPrefix = t('word.clock_prefix');
-  const formatString = clockPrefix ? `do MMMM yyyy '${clockPrefix}' HH.mm` : `do MMMM yyyy HH.mm`;
   const numberOfTransmissionGroups = 3;
   const dialogActions: DialogActionButtonProps[] = dialog.guiActions.map((action) => {
     const isBusy = actionIdLoading === action.id || actionIdUpdating === action.id;

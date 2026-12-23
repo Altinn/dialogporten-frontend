@@ -76,41 +76,29 @@ jobs:
           VERSION: ${{ inputs.version }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          # Fetch release information from GitHub
-          release_info=$(gh api "repos/$REPOSITORY/releases/tags/v$VERSION" 2>/dev/null || echo "")
-
-          if [ -z "$release_info" ] || [ "$release_info" = "null" ]; then
-            echo "release_body=No release notes available for version $VERSION" >> $GITHUB_OUTPUT
-            echo "release_url=https://github.com/$REPOSITORY/releases/tag/v$VERSION" >> $GITHUB_OUTPUT
+          release_url="https://github.com/$REPOSITORY/releases/tag/v$VERSION"
+          if release_body=$(gh api "repos/$REPOSITORY/releases/tags/v$VERSION" --jq '.body // ""' 2>/dev/null) && [ -n "$release_body" ]; then
+            # Slack rejects section text over 3000 characters.
+            changes_summary=$(jq -rn --arg body "$release_body" --argjson max_chars 2800 --argjson max_lines 20 '
+              ($body | sub("\\s+$"; "") | split("\n")) as $lines
+              | reduce $lines[] as $line ({kept: [], chars: 0, truncated: false};
+                  if .truncated then .
+                  elif (.kept | length) >= $max_lines or .chars + ($line | length) + 1 > $max_chars then .truncated = true
+                  else .kept += [$line] | .chars += ($line | length) + 1
+                  end)
+              | (.kept | join("\n"))
+                + (if .truncated then "\n\n_... see full release notes for more details_" else "" end)')
           else
-            # Extract release body and URL
-            release_body=$(echo "$release_info" | jq -r '.body // "No release notes available"')
-            release_url=$(echo "$release_info" | jq -r '.html_url')
-            
-            # Escape newlines for GitHub output
-            release_body_escaped=$(echo "$release_body" | sed ':a;N;$!ba;s/\n/\\n/g')
-            
-            echo "release_body=$release_body_escaped" >> $GITHUB_OUTPUT
-            echo "release_url=$release_url" >> $GITHUB_OUTPUT
+            changes_summary="No release notes available for version $VERSION"
           fi
 
-      - name: Format release changes
-        id: format-changes
-        env:
-          RELEASE_BODY: ${{ steps.get-release-notes.outputs.release_body }}
-        run: |
-          # Parse the release body and extract key changes (limit to first 10 lines of actual content)
-          changes_summary=$(echo "$RELEASE_BODY" | head -n 20 | sed 's/^//')
-
-          # If release body is too long, truncate and add note
-          line_count=$(echo "$RELEASE_BODY" | wc -l)
-          if [ "$line_count" -gt 20 ]; then
-            changes_summary="$changes_summary\n\n_... see full release notes for more details_"
-          fi
-
-          # Escape for GitHub output
-          changes_summary_escaped=$(echo "$changes_summary" | sed ':a;N;$!ba;s/\n/\\n/g')
-          echo "changes_summary=$changes_summary_escaped" >> $GITHUB_OUTPUT
+          delimiter="EOF_$(openssl rand -hex 8)"
+          {
+            echo "release_url=$release_url"
+            echo "changes_summary<<$delimiter"
+            echo "$changes_summary"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Format version info
         id: format-version-info
@@ -135,7 +123,7 @@ jobs:
           ENVIRONMENT_URL: ${{ steps.determine-env-config.outputs.url }}
           COLOR: ${{ steps.determine-env-config.outputs.color }}
           RELEASE_URL: ${{ steps.get-release-notes.outputs.release_url }}
-          CHANGES_SUMMARY: ${{ steps.format-changes.outputs.changes_summary }}
+          CHANGES_SUMMARY: ${{ steps.get-release-notes.outputs.changes_summary }}
           VERSION_INFO: ${{ steps.format-version-info.outputs.version_info }}
         uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
         with:

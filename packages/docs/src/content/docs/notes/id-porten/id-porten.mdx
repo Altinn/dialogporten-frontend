@@ -65,4 +65,4 @@ At login, the BFF stores `idp-sid:<sid>` → app session id in Redis (8 hours). 
 When `ENABLE_INIT_SESSION_ENDPOINT=true`, `POST /api/init-session` with `{ "token": "<jwt>" }` creates a session directly from an access token and returns the cookie.
 The k6 performance tests use it (`packages/frontend/tests/performance/k6/helpers/getCookie.js`).
 
-The endpoint does not validate the token itself; downstream APIs do. It is enabled by default in the Bicep (`main.bicep`) and disabled only in `prod.bicepparam`. It must stay disabled in production.
+The BFF verifies the Altinn Test Tools person token with the configured environment's Altinn signing keys before creating the session. The verified `pid` identifies the user, and `exp` sets the session expiry. The endpoint is enabled by default in Bicep (`main.bicep`) and must stay disabled in production.

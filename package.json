@@ -1,6 +1,6 @@
 {
   "name": "dialogporten-frontend",
-  "version": "1.197.0",
+  "version": "1.198.1",
   "private": true,
   "scripts": {
     "hooks:enable": "git config core.hooksPath .hooks",
@@ -16,7 +16,7 @@
     "turbo": "2.9.14"
   },
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.15.1"
   },
   "lint-staged": {
     "**/*.*": "biome check --staged --no-errors-on-unmatched --write"
@@ -33,20 +33,16 @@
       "mdast-util-gfm-autolink-literal": "2.0.0",
       "protobufjs": "8.8.1",
       "shell-quote": "1.12.0",
-      "websocket-driver": "0.7.5",
       "brace-expansion@1": "1.1.16",
       "brace-expansion@2": "5.0.12",
       "brace-expansion@5": "5.0.12",
-      "postcss@8": "8.5.32",
+      "css-what@7": "8.1.0",
       "fast-uri@3": "3.1.9",
       "fast-uri@4": "4.2.3",
-      "find-my-way@9": "9.10.0",
       "js-yaml@3": "3.15.1",
-      "js-yaml@4": "4.3.2",
       "@graphql-tools/utils@<=12.0.0": "12.0.4",
       "@graphql-tools/utils@>=10.10.1 <=12.0.1": "12.0.4",
       "@azure/msal-node@>=5.0.0-beta.0 <7.1.0": "7.1.2",
-      "follow-redirects@>=1.16.0 <=1.16.1": ">=1.16.2",
       "glob@>=9.0.0 <=14.0.1": ">=14.0.2",
       "minimatch@>=7.0.0 <11.0.1": ">=11.0.1"
     }

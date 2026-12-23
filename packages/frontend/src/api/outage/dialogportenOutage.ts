@@ -10,11 +10,8 @@ export interface DialogportenOutage {
 export interface DialogportenErrorDetails {
   status: number;
   retryAfter?: string;
-  error?: string;
   maintenance?: string;
 }
-
-export const MAINTENANCE_ERROR_MESSAGE = 'Service temporarily unavailable for maintenance. Please try again later.';
 
 const SERVICE_UNAVAILABLE = 503;
 const MIN_JITTER_MS = 1000;
@@ -35,17 +32,16 @@ export const getDialogportenErrorDetails = (error: unknown): DialogportenErrorDe
   });
 };
 
-const isMaintenance = (details: DialogportenErrorDetails) =>
-  Boolean(details.maintenance) || details.error === MAINTENANCE_ERROR_MESSAGE;
+const isMaintenance = (details: DialogportenErrorDetails) => details.maintenance === 'true';
 
 export const getDialogportenOutage = (error: unknown): DialogportenOutage | undefined => {
-  const unavailable = getDialogportenErrorDetails(error).filter((details) => details.status === SERVICE_UNAVAILABLE);
-  if (unavailable.length === 0) {
-    return undefined;
+  const details = getDialogportenErrorDetails(error);
+  const maintenance = details.find(isMaintenance);
+  if (maintenance) {
+    return { kind: 'maintenance', retryAfter: maintenance.retryAfter };
   }
-  const maintenance = unavailable.find(isMaintenance);
-  const source = maintenance ?? unavailable[0];
-  return { kind: maintenance ? 'maintenance' : 'error', retryAfter: source.retryAfter };
+  const unavailable = details.find((detail) => detail.status === SERVICE_UNAVAILABLE);
+  return unavailable ? { kind: 'error', retryAfter: unavailable.retryAfter } : undefined;
 };
 
 export const getPartiesOutage = (error: unknown): DialogportenOutage =>

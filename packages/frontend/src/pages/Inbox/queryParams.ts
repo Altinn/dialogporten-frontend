@@ -33,7 +33,12 @@ export const getSearchStringFromQueryParams = (searchParams: URLSearchParams): s
 };
 
 export const getSelectedPartyFromQueryParams = (searchParams: URLSearchParams): string => {
-  return decodeURIComponent(searchParams.get(FixedGlobalQueryParams.party) || '');
+  const party = searchParams.get(FixedGlobalQueryParams.party) || '';
+  try {
+    return decodeURIComponent(party);
+  } catch {
+    return party;
+  }
 };
 
 export const getSelectedAllPartiesFromQueryParams = (searchParams: URLSearchParams): boolean => {

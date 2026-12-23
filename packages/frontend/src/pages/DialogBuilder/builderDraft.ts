@@ -7,6 +7,7 @@ import {
   type ServiceResourceType,
 } from './dialogSchema.ts';
 import type { DecodedPreview } from './previewEnvelope.ts';
+import { createUuidV7 } from './uuidV7.ts';
 
 const PERSON_URN_PREFIX = 'urn:altinn:person:identifier-no:';
 const ENCRYPTED_PERSON_URN_PREFIX = `${PERSON_URN_PREFIX}enc:`;
@@ -80,6 +81,7 @@ export const createSampleDialog = (): DialogDraft => ({
   ],
   transmissions: [
     {
+      id: createUuidV7(),
       type: 'Information',
       sender: { actorType: 'ServiceOwner' },
       content: {

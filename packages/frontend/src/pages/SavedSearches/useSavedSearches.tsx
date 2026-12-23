@@ -385,6 +385,7 @@ export const useSavedSearches = (
       as: (props: LinkProps) => <Link {...props} to={bookmarkLink} />,
       contextMenu: {
         id: `menu-saved-search-${savedSearch.id}`,
+        label: savedSearch.name || t('filter_bar.saved_search'),
         items: [
           {
             id: `menu-saved-search-${savedSearch.id}-link`,

@@ -4,6 +4,7 @@ import { t } from 'i18next';
 import { getActorProps } from '../api/hooks/useDialogById.tsx';
 import type { LocalizationObject } from '../i18n/property.ts';
 import type { FormatFunction } from '../i18n/useDateFnsLocale.tsx';
+import { getClockFormatString } from './date.ts';
 import type { OrganizationOutput } from './organizations.ts';
 
 export type LabelAssignmentLog = LabelAssignmentLogFieldsFragment;
@@ -100,8 +101,7 @@ export const getLabelAssignmentLogEntries = ({
   senderName?: LocalizationObject[];
   serviceOwnerNbName?: string;
 }): LabelAssignmentLogEntry[] => {
-  const clockPrefix = t('word.clock_prefix');
-  const formatString = `do MMMM yyyy ${clockPrefix ? `'${clockPrefix}' ` : ''}HH.mm`;
+  const formatString = getClockFormatString();
 
   return getLabelAssignmentChanges(labelAssignmentLogs).map((change) => {
     const id = `label-assignment-log-${change.date}-${normalize(change.label)}-${change.action}`;

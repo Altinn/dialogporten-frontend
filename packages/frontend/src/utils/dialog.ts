@@ -4,6 +4,7 @@ import { getActorProps } from '../api/hooks/useDialogById.tsx';
 import { getPreferredPropertyByLocale, type LocalizationObject } from '../i18n/property.ts';
 import type { FormatFunction } from '../i18n/useDateFnsLocale.tsx';
 import type { InboxItemInput } from '../pages/Inbox/InboxItemInput.ts';
+import { getClockFormatString } from './date.ts';
 import {
   getOrganization,
   getOrganizationByLocale,
@@ -30,9 +31,7 @@ export const getPartyIds = (partiesToUse: PartyFieldsFragment[], includeOnlySubP
 };
 
 export const getSeenAtLabel = (seenAt: string, format: FormatFunction): string => {
-  const clockPrefix = t('word.clock_prefix');
-  const formatString = `do MMMM yyyy ${clockPrefix ? `'${clockPrefix}' ` : ''}HH.mm`;
-  return format(new Date(seenAt), formatString);
+  return format(new Date(seenAt), getClockFormatString());
 };
 
 export const getSeenByLabel = (seenBy: SeenByItem[], t: TFunction<'translation', undefined>): string | undefined => {

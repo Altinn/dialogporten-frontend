@@ -2,6 +2,7 @@ import type { ActivityLogItemProps } from '@altinn/altinn-components';
 import type { NotificationLogsQuery } from 'bff-types-generated';
 import i18n, { t } from 'i18next';
 import type { FormatFunction, Locale } from '../i18n/useDateFnsLocale.tsx';
+import { getClockFormatString } from './date.ts';
 
 export type NotificationLog = NonNullable<NonNullable<NotificationLogsQuery['notificationLogs']>[number]>;
 
@@ -113,8 +114,7 @@ export const getNotificationLogEntries = ({
   format: FormatFunction;
   locale: Locale;
 }): NotificationLogEntry[] => {
-  const clockPrefix = t('word.clock_prefix');
-  const formatString = `do MMMM yyyy ${clockPrefix ? `'${clockPrefix}' ` : ''}HH.mm`;
+  const formatString = getClockFormatString();
 
   return groupNotificationLogs(notificationLogs).map((group) => {
     const summary = (

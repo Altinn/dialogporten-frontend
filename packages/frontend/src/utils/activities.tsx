@@ -10,6 +10,7 @@ import { getActorProps } from '../api/hooks/useDialogById.tsx';
 import type { ProfileType } from '../api/hooks/useParties.ts';
 import { getPreferredPropertyByLocale, type LocalizationObject } from '../i18n/property.ts';
 import type { FormatFunction, Locale } from '../i18n/useDateFnsLocale.tsx';
+import { getClockFormatString } from './date.ts';
 import { getLabelAssignmentLogEntries, type LabelAssignmentLog } from './labelAssignmentLogs.tsx';
 import { getNotificationLogEntries, type NotificationLog } from './notificationLogs.tsx';
 import type { OrganizationOutput } from './organizations.ts';
@@ -81,8 +82,7 @@ export const getDialogHistoryForActivities = (
   serviceOwnerNbName?: string,
 ): ActivityLogItemProps[] => {
   return activities.map((activity) => {
-    const clockPrefix = t('word.clock_prefix');
-    const formatString = `do MMMM yyyy ${clockPrefix ? `'${clockPrefix}' ` : ''}HH.mm`;
+    const formatString = getClockFormatString();
     const description = getPreferredPropertyByLocale(activity.description)?.value;
     const transmissionTitle = activity.transmissionId ? transmissionTitles[activity.transmissionId] : undefined;
     const actorProps: AvatarProps = getActorProps(
@@ -176,8 +176,7 @@ export const getActivityHistory = ({
   locale: Locale;
   serviceOwnerNbName?: string;
 }): ActivityLogEntry[] => {
-  const clockPrefix = t('word.clock_prefix');
-  const formatString = `do MMMM yyyy ${clockPrefix ? `'${clockPrefix}' ` : ''}HH.mm`;
+  const formatString = getClockFormatString();
 
   const transmissionTitles: Record<string, string> = {};
   for (const transmission of transmissions) {

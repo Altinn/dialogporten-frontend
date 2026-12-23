@@ -301,8 +301,13 @@ const checkDialogRules = (dialog: PreviewDialog): ValidationIssue[] => {
   }
 
   const transmissionIds = new Set(dialog.transmissions?.map((transmission) => transmission.id));
-  dialog.transmissions?.forEach(({ relatedTransmissionId }, index) => {
-    if (relatedTransmissionId && !transmissionIds.has(relatedTransmissionId)) {
+  dialog.transmissions?.forEach(({ id, relatedTransmissionId }, index) => {
+    if (relatedTransmissionId && relatedTransmissionId === id) {
+      issues.push({
+        path: `transmissions.${index}.relatedTransmissionId`,
+        message: 'Kan ikke peke på seg selv.',
+      });
+    } else if (relatedTransmissionId && !transmissionIds.has(relatedTransmissionId)) {
       issues.push({
         path: `transmissions.${index}.relatedTransmissionId`,
         message: 'Må peke på en forsendelse i dialogen.',
@@ -311,7 +316,15 @@ const checkDialogRules = (dialog: PreviewDialog): ValidationIssue[] => {
   });
 
   dialog.activities?.forEach(({ transmissionId, type, description }, index) => {
-    if (transmissionId && !transmissionIds.has(transmissionId)) {
+    if (type === 'TransmissionOpened' && !transmissionId) {
+      issues.push({ path: `activities.${index}.transmissionId`, message: 'Velg en forsendelse.' });
+    }
+    if (transmissionId && type !== 'TransmissionOpened') {
+      issues.push({
+        path: `activities.${index}.transmissionId`,
+        message: 'Kan bare settes på type TransmissionOpened.',
+      });
+    } else if (transmissionId && !transmissionIds.has(transmissionId)) {
       issues.push({ path: `activities.${index}.transmissionId`, message: 'Må peke på en forsendelse i dialogen.' });
     }
     if (description?.length && type !== 'Information') {

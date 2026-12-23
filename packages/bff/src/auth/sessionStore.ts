@@ -4,7 +4,7 @@ import type { Cluster, Redis } from 'ioredis';
 
 type Callback = Parameters<SessionStore['destroy']>[1];
 type CallbackSession = Parameters<SessionStore['get']>[1];
-type RedisSession = Session & { __redisSessionId?: string };
+type RedisSession = Session & { __redisSessionId?: string; initSessionVerified?: true };
 
 // In a cluster, the braces make both keys of a session hash to the same slot, which the EVAL and MULTI below need.
 // A single Redis keeps the unbraced names so existing sessions survive the deploy.
@@ -44,8 +44,11 @@ export class RevocableRedisStore implements SessionStore {
     settle(
       this.redis.get(sessionKey(sessionId, this.cluster)).then((data) => {
         if (!data) return null;
+        const session = JSON.parse(data) as RedisSession;
+        // Existing sessions created by the test route before token verification cannot be trusted.
+        if (session.token && !session.token.id_token && session.initSessionVerified !== true) return null;
         // Fastify reconstructs sessions by copying enumerable string keys, including for legacy Redis data.
-        return { ...JSON.parse(data), __redisSessionId: sessionId } as RedisSession;
+        return { ...session, __redisSessionId: sessionId };
       }),
       callback,
     );
