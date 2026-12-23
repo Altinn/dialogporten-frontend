@@ -11,59 +11,52 @@ env:
 
 on:
   schedule:
-    # Run every weekday at 9 AM UTC (11 AM CET)
+    # Run every weekday at 9 AM UTC
     - cron: "0 9 * * 1-5"
 
 jobs:
-  get-staging-version:
-    name: Get Staging Version
+  get-live-versions:
+    name: Get Live BFF Versions
     runs-on: ubuntu-latest
-    environment: staging
     outputs:
-      version: ${{ steps.get-version.outputs.version }}
+      staging_version: ${{ steps.versions.outputs.staging_version }}
+      prod_version: ${{ steps.versions.outputs.prod_version }}
     steps:
       - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
 
-      - name: Get Staging Version
-        id: get-version
+      - name: Read versions from BFF health endpoints
+        id: versions
         run: |
-          version="${{ vars.LATEST_DEPLOYED_APPS_VERSION }}"
-          if [ -z "$version" ]; then
-            version="unknown"
-          fi
-          echo "version=$version" >> $GITHUB_OUTPUT
-          echo "Staging version: $version"
+          set -euo pipefail
+          version_pattern='^[0-9]+\.[0-9]+\.[0-9]+(-hotfix[0-9a-f]+)?$'
+          read_version() {
+            local url=$1 version
+            # The BFF can report its version even when a health check fails.
+            if version=$(curl --silent --show-error --connect-timeout 5 --max-time 65 "$url" \
+              | jq -er '.version | strings') && [[ "$version" =~ $version_pattern ]]; then
+              echo "$version"
+            else
+              echo "::warning::Could not read a release version from $url" >&2
+              echo "unknown"
+            fi
+          }
 
-  get-prod-version:
-    name: Get Production Version
-    runs-on: ubuntu-latest
-    environment: prod
-    outputs:
-      version: ${{ steps.get-version.outputs.version }}
-    steps:
-      - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
-        with:
-          egress-policy: audit
-
-      - name: Get Production Version
-        id: get-version
-        run: |
-          version="${{ vars.LATEST_DEPLOYED_APPS_VERSION }}"
-          if [ -z "$version" ]; then
-            version="unknown"
-          fi
-          echo "version=$version" >> $GITHUB_OUTPUT
-          echo "Production version: $version"
+          staging_version=$(read_version 'https://af.tt02.altinn.no/api/health')
+          prod_version=$(read_version 'https://af.altinn.no/api/health')
+          echo "staging_version=$staging_version" >> "$GITHUB_OUTPUT"
+          echo "prod_version=$prod_version" >> "$GITHUB_OUTPUT"
+          echo "Staging BFF version: $staging_version"
+          echo "Production BFF version: $prod_version"
 
   compare-deployments:
     name: Compare Production and Staging Deployments
     runs-on: ubuntu-latest
-    needs: [get-staging-version, get-prod-version]
+    needs: [get-live-versions]
     outputs:
-      staging_version: ${{ needs.get-staging-version.outputs.version }}
-      prod_version: ${{ needs.get-prod-version.outputs.version }}
+      staging_version: ${{ needs.get-live-versions.outputs.staging_version }}
+      prod_version: ${{ needs.get-live-versions.outputs.prod_version }}
       days_since_prod_deploy: ${{ steps.calculate-lag.outputs.days_since_prod_deploy }}
       release_count_diff: ${{ steps.calculate-lag.outputs.release_count_diff }}
       should_notify: ${{ steps.calculate-lag.outputs.should_notify }}
@@ -82,9 +75,12 @@ jobs:
         id: calculate-lag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGING_VERSION: ${{ needs.get-live-versions.outputs.staging_version }}
+          PROD_VERSION: ${{ needs.get-live-versions.outputs.prod_version }}
         run: |
-          staging_version="${{ needs.get-staging-version.outputs.version }}"
-          prod_version="${{ needs.get-prod-version.outputs.version }}"
+          set -euo pipefail
+          staging_version=$STAGING_VERSION
+          prod_version=$PROD_VERSION
 
           # Default values
           days_since_prod_deploy=0
@@ -101,8 +97,10 @@ jobs:
             exit 0
           fi
 
-          if [ "$staging_version" = "$prod_version" ]; then
-            echo "Staging and production are on the same version, no lag detected"
+          staging_base_version=${staging_version%%-hotfix*}
+          prod_base_version=${prod_version%%-hotfix*}
+          if [ "$staging_base_version" = "$prod_base_version" ]; then
+            echo "Staging and production are on the same base release, no lag detected"
             echo "days_since_prod_deploy=$days_since_prod_deploy" >> $GITHUB_OUTPUT
             echo "release_count_diff=$release_count_diff" >> $GITHUB_OUTPUT
             echo "should_notify=$should_notify" >> $GITHUB_OUTPUT
@@ -110,11 +108,11 @@ jobs:
             exit 0
           fi
 
-          # Get production deployment date from releases API (more reliable than git tags)
-          prod_release_date=$(gh api repos/${{ github.repository }}/releases/tags/v$prod_version --jq '.published_at' 2>/dev/null || echo "")
+          # Use the live production version, including a hotfix suffix, for its publication date.
+          prod_release_date=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$prod_version" --jq '.published_at' 2>/dev/null || echo "")
 
           if [ -n "$prod_release_date" ] && [ "$prod_release_date" != "null" ]; then
-            # Calculate days since production deployment
+            # Calculate the age of the release currently running in production.
             prod_timestamp=$(date -d "$prod_release_date" +%s 2>/dev/null || echo "0")
             if [ "$prod_timestamp" != "0" ]; then
               current_timestamp=$(date +%s)
@@ -130,11 +128,11 @@ jobs:
           fi
 
           # Get all releases between production and staging
-          releases_json=$(gh api repos/${{ github.repository }}/releases --paginate --jq '.[] | select(.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) | {tag_name, published_at}' | jq -s 'sort_by(.published_at)')
+          releases_json=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) | {tag_name, published_at}' | jq -s 'sort_by(.published_at)')
 
-          # Find indices of prod and staging versions
-          prod_index=$(echo "$releases_json" | jq --arg version "v$prod_version" 'map(.tag_name) | index($version)')
-          staging_index=$(echo "$releases_json" | jq --arg version "v$staging_version" 'map(.tag_name) | index($version)')
+          # Count regular releases using the base version of any deployed hotfix.
+          prod_index=$(jq --arg version "v$prod_base_version" 'map(.tag_name) | index($version)' <<< "$releases_json")
+          staging_index=$(jq --arg version "v$staging_base_version" 'map(.tag_name) | index($version)' <<< "$releases_json")
 
           if [ "$prod_index" != "null" ] && [ "$staging_index" != "null" ] && [ "$staging_index" -gt "$prod_index" ]; then
             release_count_diff=$((staging_index - prod_index))
@@ -156,14 +154,14 @@ jobs:
           fi
 
           # Create compare URL
-          compare_url="https://github.com/${{ github.repository }}/compare/v$prod_version...v$staging_version"
+          compare_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/v$prod_version...v$staging_version"
 
           echo "days_since_prod_deploy=$days_since_prod_deploy" >> $GITHUB_OUTPUT
           echo "release_count_diff=$release_count_diff" >> $GITHUB_OUTPUT
           echo "should_notify=$should_notify" >> $GITHUB_OUTPUT
           echo "compare_url=$compare_url" >> $GITHUB_OUTPUT
 
-          echo "Days since prod deploy: $days_since_prod_deploy"
+          echo "Days since live production release was published: $days_since_prod_deploy"
           echo "Release count difference: $release_count_diff"
           echo "Should notify: $should_notify"
           echo "Compare URL: $compare_url"
@@ -195,9 +193,11 @@ jobs:
         id: get-commits
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGING_VERSION: ${{ needs.compare-deployments.outputs.staging_version }}
+          PROD_VERSION: ${{ needs.compare-deployments.outputs.prod_version }}
         run: |
-          staging_version="${{ needs.compare-deployments.outputs.staging_version }}"
-          prod_version="${{ needs.compare-deployments.outputs.prod_version }}"
+          staging_version=$STAGING_VERSION
+          prod_version=$PROD_VERSION
 
           if [ "$staging_version" = "unknown" ] || [ "$prod_version" = "unknown" ] || [ "$staging_version" = "$prod_version" ]; then
             echo "commits_json=[]" >> $GITHUB_OUTPUT
@@ -206,11 +206,11 @@ jobs:
           fi
 
           # Get commits between production and staging
-          commits_json=$(gh api repos/${{ github.repository }}/compare/v$prod_version...v$staging_version --jq '.commits | map({
+          commits_json=$(gh api "repos/$GITHUB_REPOSITORY/compare/v$prod_version...v$staging_version" --jq '.commits | map({
             sha: .sha[0:7],
             message: .commit.message | split("\n")[0],
             author: .commit.author.name,
-            author_username: .author.login // .commit.author.name,
+            author_username: (.author.login // .commit.author.name),
             date: .commit.author.date
           })')
 
