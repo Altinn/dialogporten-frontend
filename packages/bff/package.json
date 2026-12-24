@@ -87,6 +87,7 @@
     "@types/node": "catalog:",
     "concurrently": "10.0.4",
     "mprocs": "0.9.6",
+    "testcontainers": "12.2.0",
     "tsconfig-paths": "4.2.0",
     "tslib": "2.8.1",
     "typescript": "catalog:",

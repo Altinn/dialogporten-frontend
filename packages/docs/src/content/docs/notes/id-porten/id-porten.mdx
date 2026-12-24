@@ -42,6 +42,7 @@ sequenceDiagram
 - The cookie is `arbeidsflate` (`secure`, `httpOnly`, rolling). Its value is the session id signed with `SESSION_SECRET`. It is not encrypted and contains no tokens.
 - The session is stored in Redis under `sess:<id>` (`packages/bff/src/auth/sessionStore.ts`).
 - When a session is destroyed, the store also writes `sess-revoked:<id>` for two minutes. This stops requests that are still in flight from writing the session back.
+- In cluster mode (DIS `Cache`) the keys are `sess:{<id>}` and `sess-revoked:{<id>}`. The braces are a hash tag that puts both keys in one slot, which the store's Lua script and `MULTI` need.
 
 ### Token refresh
 
