@@ -20,6 +20,7 @@ import {
   Toolbar,
   ToolbarFilter,
   ToolbarSearch,
+  Typography,
   useDsPagination,
   useSnackbar,
 } from '@altinn/altinn-components';
@@ -464,6 +465,9 @@ export const PartiesOverviewPage = () => {
             />
           )}
         </Toolbar>
+        <Typography as="p" size="xs" data-variant="subtle">
+          {t('parties.intro')}
+        </Typography>
         {isSearching && pagedItems.length === 0 ? (
           <Heading as="h2" size="lg">
             {t('profile.settings.no_results')}
