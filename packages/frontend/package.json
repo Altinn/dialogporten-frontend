@@ -57,7 +57,7 @@
     "@vitejs/plugin-react": "catalog:",
     "axe-html-reporter": "2.2.11",
     "dotenv": "catalog:",
-    "jsdom": "26.1.0",
+    "jsdom": "31.3.0",
     "msw": "2.12.8",
     "tsx": "4.23.7",
     "typescript": "catalog:",
