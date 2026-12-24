@@ -3,14 +3,13 @@ FROM node@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN npm install -g corepack@0.36.0 --ignore-scripts && corepack enable
-# Accept build version as build argument
-ARG BUILD_VERSION
-ENV BUILD_VERSION=${BUILD_VERSION}
 
 WORKDIR /app
 COPY . .
+RUN --mount=type=cache,id=dialogporten-pnpm,target=/pnpm/store pnpm install --frozen-lockfile --prefer-offline
 
-RUN pnpm install --frozen-lockfile
+ARG BUILD_VERSION
+ENV BUILD_VERSION=${BUILD_VERSION}
 RUN pnpm --filter frontend run build
 
 # `EXPOSE`, `ENV` and `CMD` in this stage is only used for dev

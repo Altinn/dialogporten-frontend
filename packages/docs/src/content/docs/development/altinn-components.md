@@ -83,17 +83,14 @@ When the change is published, bump `@altinn/altinn-components` to the new versio
 ## Not supported: Docker with real login
 
 The Docker setup (`make dev`) is not set up for local packages, and we have not needed it so far.
-Every image installs the whole workspace from the lockfile, so a local tarball affects all of them.
 If you really need to test with real login, this workaround should work. It is untested and not maintained:
 
 1. Do steps 1 and 2 above. The tarball must be in `packages/frontend/local` with the relative `file:local/...` path.
-   An absolute path does not exist inside the containers and breaks `pnpm install --frozen-lockfile` in every image.
+   The frontend image needs a relative path to install the tarball with `pnpm install --frozen-lockfile`.
 2. Rebuild the images. With `make dev` running, the lockfile change triggers a rebuild of `bff`, `frontend` and `docs`.
    Otherwise run `docker compose build`.
 
 Be aware that:
 
-- Every new tarball changes the lockfile and rebuilds three images, which takes minutes per round.
-- The BFF image runs `pnpm turbo build` for the whole workspace. If the frontend build fails with the tarball, the BFF container fails too.
 - If you forget `pnpm install` after packing again, the lockfile does not change and the containers keep the old version without any warning.
 - Clean up as in step 5, and rebuild the images again afterwards.
