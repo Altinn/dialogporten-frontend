@@ -130,7 +130,7 @@ services:
       ENABLE_GRAPHIQL: true
       SESSION_SECRET: IDPortenSessionSecret2023MoreLettersBlaBla
       REDIS_CONNECTION_STRING: redis://:mysecretpassword@redis:6379/0
-      PORT: 80
+      PORT: 8080
       NODE_ENV: production
       AUTH_CONTEXT_COOKIE_DOMAIN: ${AUTH_CONTEXT_COOKIE_DOMAIN}
       # OpenTelemetry configuration (connect to Jaeger on host machine)
