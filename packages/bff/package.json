@@ -15,7 +15,7 @@
     "dev:types": "pnpm typecheck --watch",
     "docker": "concurrently \"npx tsc --watch\" \"node --watch-path=src --watch-preserve-output --import @swc-node/register/esm-register ./src/app.ts\"",
     "build:docker": "docker build -f ./Dockerfile -t bff ../..",
-    "run:docker": "docker run -e -it -p 80:80 bff",
+    "run:docker": "docker run -e -it -p 80:8080 bff",
     "typeorm": "node --import @swc-node/register/esm-register ./node_modules/.bin/typeorm"
   },
   "dependencies": {
