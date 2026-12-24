@@ -86,6 +86,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
     selectedPartyIds,
     setSelectedPartyIds,
     selectedGroup,
+    selectedProfile,
     parties,
     partiesEmptyList,
     isError: unableToLoadParties,
@@ -355,7 +356,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
   if (partiesEmptyList || unableToLoadParties) {
     return (
       <PageBase>
-        <ServiceAlert />
+        <ServiceAlert selectedProfile={selectedProfile} selectedGroup={selectedGroup} />
         <Heading as="h1" size="xl">
           {t(getPageRouteTitle(PageRoutes[viewType]))}
         </Heading>
@@ -366,7 +367,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
 
   return (
     <PageBase>
-      <ServiceAlert />
+      <ServiceAlert selectedProfile={selectedProfile} selectedGroup={selectedGroup} />
       <BulkHeader
         hidden={!bulkMode}
         title={t(
