@@ -29,7 +29,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const errorTemplate = readFileSync(join(__dirname, 'templates', 'error.html'), 'utf-8');
 
-const { version, port, host, redisConnectionString, appConfigConnectionString } = config;
+const { version, port, host, redis, appConfigConnectionString } = config;
 
 const startServer = async (): Promise<void> => {
   const { secret, enableGraphiql } = config;
@@ -68,7 +68,7 @@ const startServer = async (): Promise<void> => {
     },
   };
 
-  if (redisConnectionString) {
+  if (redis.connectionString || redis.clusterHost) {
     const store = new RevocableRedisStore(redisClient);
 
     logger.info('Setting up fastify-session with a Redis store');
