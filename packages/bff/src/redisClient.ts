@@ -1,15 +1,18 @@
 import { logger } from '@altinn/dialogporten-node-logger';
 import config from './config.ts';
 import { createRedisClient } from './createRedisClient.ts';
+import { logThrottled } from './throttledLog.ts';
 
 const redisClient = createRedisClient(config.redis);
 
+const errorKey = (kind: string, err: Error & { code?: string }) => `${kind}:${err.code ?? err.message}`;
+
 redisClient.on('error', (err) => {
-  logger.error(err, 'Redis Client Error');
+  logThrottled('error', errorKey('client', err), err, 'Redis Client Error');
 });
 
 redisClient.on('node error', (err, node) => {
-  logger.error(err, `Redis Cluster node error (${node})`);
+  logThrottled('error', errorKey('node', err), err, `Redis Cluster node error (${node})`);
 });
 
 redisClient.on('connect', () => {

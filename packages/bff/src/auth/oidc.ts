@@ -11,6 +11,7 @@ import type {
 import fp from 'fastify-plugin';
 import jwt from 'jsonwebtoken';
 import config from '../config.js';
+import { waitUntilReady } from '../createRedisClient.ts';
 import redisClient from '../redisClient.js';
 import { createInitSessionTokenVerifier } from './initSessionToken.ts';
 import { sessionKey } from './sessionStore.ts';
@@ -179,6 +180,8 @@ const plugin: FastifyPluginAsync = async (fastify) => {
     }
 
     try {
+      // ID-porten does not retry the front-channel iframe, so a failure here leaves the session valid until it expires.
+      await waitUntilReady(redisClient);
       const appSessionId = await redisClient.get(`idp-sid:${sid}`);
 
       if (!appSessionId) {
