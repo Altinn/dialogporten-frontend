@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.199.1](https://github.com/Altinn/dialogporten-frontend/compare/v1.199.0...v1.199.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bff:** run as non-root on port 8080 ([#4995](https://github.com/Altinn/dialogporten-frontend/issues/4995)) ([19349a1](https://github.com/Altinn/dialogporten-frontend/commit/19349a1810cdee89a76a6d22e4ba4938b89db9fd))
+* **deps:** resolve pnpm audit findings ([#4990](https://github.com/Altinn/dialogporten-frontend/issues/4990)) ([5739094](https://github.com/Altinn/dialogporten-frontend/commit/573909451849ea54db46d329b3ab962610b66998))
+
 ## [1.199.0](https://github.com/Altinn/dialogporten-frontend/compare/v1.198.1...v1.199.0) (2026-12-23)
 
 
