@@ -6,7 +6,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import jwt from 'jsonwebtoken';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import oidc from '../src/auth/oidc.ts';
-import { RevocableRedisStore, sessionKeyPrefix } from '../src/auth/sessionStore.ts';
+import { RevocableRedisStore, sessionKey } from '../src/auth/sessionStore.ts';
 import config from '../src/config.ts';
 import redisClient from '../src/redisClient.ts';
 
@@ -119,9 +119,21 @@ describe('/api/init-session', () => {
     expect(redisClient.set).not.toHaveBeenCalled();
   });
 
+  it('hash-tags the session key when Redis is a cluster', async () => {
+    Object.assign(redisClient, { isCluster: true });
+    try {
+      const response = await initialize(createToken());
+      expect(response.statusCode).toBe(200);
+      const sessionId = response.json<{ cookie: string }>().cookie.split('=')[1].split('.')[0];
+      expect(vi.mocked(redisClient.set).mock.calls[0][0]).toBe(`sess:{${sessionId}}`);
+    } finally {
+      Object.assign(redisClient, { isCluster: undefined });
+    }
+  });
+
   it('discards legacy test sessions without discarding sessions from normal OIDC login', async () => {
-    sessions.set(`${sessionKeyPrefix}old-test`, JSON.stringify({ pid, token: { access_token: 'stored-token' } }));
-    sessions.set(`${sessionKeyPrefix}oidc`, JSON.stringify({ pid, token: { id_token: 'stored-id-token' } }));
+    sessions.set(sessionKey('old-test'), JSON.stringify({ pid, token: { access_token: 'stored-token' } }));
+    sessions.set(sessionKey('oidc'), JSON.stringify({ pid, token: { id_token: 'stored-id-token' } }));
     const store = new RevocableRedisStore(redisClient);
     const restore = (id: string) => new Promise((resolve) => store.get(id, (_error, value) => resolve(value)));
 

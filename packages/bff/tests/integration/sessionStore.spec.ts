@@ -7,9 +7,9 @@ import { Redis } from 'ioredis';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   RevocableRedisStore,
-  revokedSessionKeyPrefix,
+  revokedSessionKey,
   revokedSessionTtlSeconds,
-  sessionKeyPrefix,
+  sessionKey,
 } from '../../src/auth/sessionStore.ts';
 
 let container: StartedRedisContainer | undefined;
@@ -103,7 +103,7 @@ describe('session store against a real Redis', () => {
     const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
 
     expect(response.json()).toEqual({ pid: 'test-pid' });
-    expect(await redis.ttl(`${sessionKeyPrefix}${sessionId}`)).toBeGreaterThan(0);
+    expect(await redis.ttl(sessionKey(sessionId))).toBeGreaterThan(0);
   });
 
   it('persists changes to an existing session', async () => {
@@ -112,7 +112,7 @@ describe('session store against a real Redis', () => {
     const response = await server.inject({ method: 'POST', url: '/locale', cookies });
 
     expect(response.statusCode).toBe(200);
-    const storedSession = JSON.parse((await redis.get(`${sessionKeyPrefix}${sessionId}`))!);
+    const storedSession = JSON.parse((await redis.get(sessionKey(sessionId)))!);
     expect(storedSession).toMatchObject({ pid: 'test-pid', locale: 'nn' });
   });
 
@@ -125,7 +125,7 @@ describe('session store against a real Redis', () => {
 
     const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
     expect(response.json()).toEqual({ pid: null });
-    expect(await redis.exists(`${sessionKeyPrefix}${sessionId}`)).toBe(0);
+    expect(await redis.exists(sessionKey(sessionId))).toBe(0);
   });
 
   it('does not let a request that was in flight during front-channel logout bring the session back', async () => {
@@ -137,7 +137,7 @@ describe('session store against a real Redis', () => {
 
     const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
     expect(response.json()).toEqual({ pid: null });
-    expect(await redis.exists(`${sessionKeyPrefix}${sessionId}`)).toBe(0);
+    expect(await redis.exists(sessionKey(sessionId))).toBe(0);
   });
 
   it.each(['logout', 'front-channel logout'])(
@@ -145,7 +145,7 @@ describe('session store against a real Redis', () => {
     async (logoutType) => {
       const { sessionId, cookies } = await login();
       await redis.set(
-        `${sessionKeyPrefix}${sessionId}`,
+        sessionKey(sessionId),
         JSON.stringify({ cookie: { secure: false, httpOnly: true }, pid: 'test-pid' }),
         'EX',
         60,
@@ -157,13 +157,13 @@ describe('session store against a real Redis', () => {
       } else {
         await destroySession(sessionId);
       }
-      expect(await redis.expire(`${revokedSessionKeyPrefix}${sessionId}`, 0)).toBe(1);
-      expect(await redis.exists(`${revokedSessionKeyPrefix}${sessionId}`)).toBe(0);
+      expect(await redis.expire(revokedSessionKey(sessionId), 0)).toBe(1);
+      expect(await redis.exists(revokedSessionKey(sessionId))).toBe(0);
       await finishSlowRequest();
 
       const response = await server.inject({ method: 'GET', url: '/whoami', cookies });
       expect(response.json()).toEqual({ pid: null });
-      expect(await redis.exists(`${sessionKeyPrefix}${sessionId}`)).toBe(0);
+      expect(await redis.exists(sessionKey(sessionId))).toBe(0);
     },
   );
 
@@ -172,20 +172,20 @@ describe('session store against a real Redis', () => {
     const session = { cookie: {}, pid: 'test-pid' } as Session;
     await saveSession(sessionId, session);
     await destroySession(sessionId);
-    await redis.expire(`${revokedSessionKeyPrefix}${sessionId}`, 0);
+    await redis.expire(revokedSessionKey(sessionId), 0);
 
     await saveSession(sessionId, session);
 
-    expect(await redis.exists(`${sessionKeyPrefix}${sessionId}`)).toBe(0);
+    expect(await redis.exists(sessionKey(sessionId))).toBe(0);
   });
 
   it('rejects a new session that would overwrite an existing session ID', async () => {
     const { sessionId } = await login();
-    const original = await redis.get(`${sessionKeyPrefix}${sessionId}`);
+    const original = await redis.get(sessionKey(sessionId));
 
     await expect(saveSession(sessionId, { cookie: {}, pid: 'another-pid' } as Session)).rejects.toThrow();
 
-    expect(await redis.get(`${sessionKeyPrefix}${sessionId}`)).toBe(original);
+    expect(await redis.get(sessionKey(sessionId))).toBe(original);
   });
 
   it('expires the revocation marker after a short while', async () => {
@@ -193,7 +193,7 @@ describe('session store against a real Redis', () => {
 
     await server.inject({ method: 'GET', url: '/logout', cookies });
 
-    const ttl = await redis.ttl(`${revokedSessionKeyPrefix}${sessionId}`);
+    const ttl = await redis.ttl(revokedSessionKey(sessionId));
     expect(ttl).toBeGreaterThan(0);
     expect(ttl).toBeLessThanOrEqual(revokedSessionTtlSeconds);
   });
