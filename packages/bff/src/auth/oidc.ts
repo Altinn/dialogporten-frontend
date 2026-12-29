@@ -13,7 +13,7 @@ import jwt from 'jsonwebtoken';
 import config from '../config.js';
 import redisClient from '../redisClient.js';
 import { createInitSessionTokenVerifier } from './initSessionToken.ts';
-import { sessionKeyPrefix } from './sessionStore.ts';
+import { sessionKey } from './sessionStore.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -248,7 +248,7 @@ const plugin: FastifyPluginAsync = async (fastify) => {
         .replace(base64PaddingRE, '');
 
       const cookie = `arbeidsflate=${sessionId}.${signature}`;
-      const key = `${sessionKeyPrefix}${sessionId}`;
+      const key = sessionKey(sessionId, redisClient.isCluster);
       const saved = await redisClient.set(key, JSON.stringify(session), 'PX', ttl, 'NX');
       if (saved !== 'OK') {
         return reply.status(500).send({ error: 'Failed to initialize session' });
