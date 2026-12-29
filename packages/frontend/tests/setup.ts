@@ -19,13 +19,12 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     disconnect() {}
   };
 }
-const originalMatches = Element.prototype.matches;
-Element.prototype.matches = function matches(selector: string): boolean {
-  if (selector.includes(':popover-open')) {
-    return false;
-  }
-  return originalMatches.call(this, selector);
-};
+if (typeof HTMLElement.prototype.showPopover !== 'function') {
+  // jsdom hides popovers by default. The polyfill marks open popovers with a class.
+  const popoverStyles = new CSSStyleSheet();
+  popoverStyles.replaceSync(':where([popover].\\:popover-open) { display: block; }');
+  document.adoptedStyleSheets.push(popoverStyles);
+}
 
 const cssNamespace = globalThis as unknown as { CSS?: { escape?: (value: string) => string } };
 if (typeof cssNamespace.CSS?.escape !== 'function') {

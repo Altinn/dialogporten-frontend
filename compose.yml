@@ -1,7 +1,7 @@
 services:
   reverse-proxy:
     container_name: reverse-proxy
-    image: traefik:v3.7.19
+    image: traefik:v3.8.3
     command:
       - "--api.dashboard=true"
       - "--providers.docker"
@@ -117,7 +117,7 @@ services:
     build:
       context: .
       dockerfile: ./packages/bff/Dockerfile
-      target: build
+      target: dev
     environment:
       DB_CONNECTION_STRING: postgres://postgres:mysecretpassword@db:5432/dialogporten
       HOSTNAME: https://app.localhost
@@ -130,7 +130,7 @@ services:
       ENABLE_GRAPHIQL: true
       SESSION_SECRET: IDPortenSessionSecret2023MoreLettersBlaBla
       REDIS_CONNECTION_STRING: redis://:mysecretpassword@redis:6379/0
-      PORT: 80
+      PORT: 8080
       NODE_ENV: production
       AUTH_CONTEXT_COOKIE_DOMAIN: ${AUTH_CONTEXT_COOKIE_DOMAIN}
       # OpenTelemetry configuration (connect to Jaeger on host machine)
@@ -168,13 +168,6 @@ services:
             - node_modules/
             - .azure/
             - .git/
-        - action: sync+restart
-          path: ./packages/bff-types-generated/
-          target: /app/packages/bff-types-generated/
-          ignore:
-            - node_modules/
-            - .azure/
-            - .git/
         - action: rebuild
           path: ./packages/node-logger/
           target: /app/packages/node-logger/
@@ -199,7 +192,7 @@ services:
     build:
       context: .
       dockerfile: ./packages/bff/Dockerfile
-      target: build
+      target: dev
     environment:
       DB_CONNECTION_STRING: postgres://postgres:mysecretpassword@db:5432/dialogporten
       HOSTNAME: https://app.localhost
