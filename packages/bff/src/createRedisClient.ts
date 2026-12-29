@@ -27,6 +27,14 @@ export const waitUntilReady = (client: RedisClient, timeoutMs = commandTimeoutMs
   });
 };
 
+const readPassword = (file: string) => {
+  try {
+    return readFileSync(file, 'utf8').trim();
+  } catch (error) {
+    throw new Error(`Could not read REDIS_CLUSTER_PASSWORD_FILE ${file}`, { cause: error });
+  }
+};
+
 export const createRedisClient = (
   { connectionString, clusterHost, clusterPort, clusterUsername, clusterPasswordFile }: RedisConfig,
   clusterOptions: ClusterOptions = {},
@@ -35,9 +43,12 @@ export const createRedisClient = (
     return new Redis(connectionString, { enableAutoPipelining: true });
   }
 
+  let password = clusterPasswordFile ? readPassword(clusterPasswordFile) : undefined;
+
   // The DIS cache ACL denies INFO, which the per-node ready check sends.
   const redisOptions: RedisOptions = {
     username: clusterUsername || undefined,
+    password,
     enableReadyCheck: false,
     commandTimeout: commandTimeoutMs,
   };
@@ -56,14 +67,13 @@ export const createRedisClient = (
   });
 
   if (clusterPasswordFile) {
-    let lastPassword: string | undefined;
-    const readPassword = () => {
+    const currentPassword = () => {
       try {
-        lastPassword = readFileSync(clusterPasswordFile, 'utf8').trim();
+        password = readPassword(clusterPasswordFile);
       } catch (error) {
         logThrottled('warn', 'password-file', error, 'Could not read the Redis password file, using the last password');
       }
-      return lastPassword;
+      return password;
     };
     // ioredis copies the password value into every node's options, and slot refreshes duplicate those options.
     // Defining a getter on each node reads the mounted Secret on every connection, so a rotated password
@@ -72,7 +82,7 @@ export const createRedisClient = (
       Object.defineProperty(node.options, 'password', {
         enumerable: true,
         configurable: true,
-        get: readPassword,
+        get: currentPassword,
       });
     });
   }

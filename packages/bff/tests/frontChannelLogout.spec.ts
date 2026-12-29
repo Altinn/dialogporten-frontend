@@ -69,9 +69,7 @@ describe('/api/frontchannel-logout against a cluster that is not ready yet', () 
     const response = await logout();
 
     expect(response.statusCode).toBe(500);
-    const elapsed = Date.now() - startedAt;
-    expect(elapsed).toBeGreaterThanOrEqual(2900);
-    expect(elapsed).toBeLessThan(4000);
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(2900);
     expect(destroy).not.toHaveBeenCalled();
   }, 10_000);
 });

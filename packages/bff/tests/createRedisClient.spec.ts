@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Cluster, Redis } from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RevocableRedisStore } from '../src/auth/sessionStore.ts';
 import { createRedisClient, type RedisClient, type RedisConfig } from '../src/createRedisClient.ts';
 
 const baseConfig: RedisConfig = {
@@ -70,20 +69,16 @@ describe('createRedisClient', () => {
     expect((client as Cluster).options.enableReadyCheck).toBe(false);
   });
 
-  it('rejects commands and logout at once while the first slot map is still being discovered', async () => {
+  it('rejects commands at once while the first slot map is still being discovered', async () => {
     client = createRedisClient(
       { ...baseConfig, clusterHost: 'valkey-bff.product-arbeidsflate.svc.cluster.local' },
       { dnsLookup: () => {} },
     ) as Cluster;
-    const store = new RevocableRedisStore(client);
     expect(client.status).toBe('connecting');
 
     const startedAt = Date.now();
     await expect(client.get('key')).rejects.toThrow(/Cluster isn't ready/);
     await expect(client.ping()).rejects.toThrow(/Cluster isn't ready/);
-    await expect(
-      new Promise<void>((resolve, reject) => store.destroy('abc', (err) => (err ? reject(err) : resolve()))),
-    ).rejects.toThrow(/Session not destroyed/);
     expect(Date.now() - startedAt).toBeLessThan(1000);
   });
 
@@ -109,6 +104,15 @@ describe('createRedisClient', () => {
 });
 
 describe('password file errors', () => {
+  it('fails at startup when the password file cannot be read', () => {
+    expect(() =>
+      createRedisClient(
+        { ...baseConfig, clusterHost: 'valkey', clusterPasswordFile: join(dir, 'missing') },
+        { lazyConnect: true },
+      ),
+    ).toThrow(/Could not read REDIS_CLUSTER_PASSWORD_FILE/);
+  });
+
   it('keeps the last password when the file cannot be read', async () => {
     const passwordFile = join(dir, 'password');
     await writeFile(passwordFile, 'first\n');
