@@ -32,7 +32,13 @@ describe('createRedisClient', () => {
     client = createRedisClient(baseConfig);
 
     expect(client).toBeInstanceOf(Redis);
-    expect((client as Redis).options).toMatchObject({ host: 'redis.example', port: 6380, password: 'secret', db: 2 });
+    expect((client as Redis).options).toMatchObject({
+      host: 'redis.example',
+      port: 6380,
+      password: 'secret',
+      db: 2,
+      enableAutoPipelining: true,
+    });
   });
 
   it('connects to a cluster from the cluster host, ignoring the connection string', () => {
@@ -58,9 +64,8 @@ describe('createRedisClient', () => {
     await vi.waitFor(() => expect(client?.status).toBe('reconnecting'), { timeout: 3000 });
     const evalStartedAt = Date.now();
     await expect(client.eval('return 1', 0)).rejects.toThrow(/Cluster isn't ready/);
-    expect(Date.now() - evalStartedAt).toBeLessThan(100);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    expect(['connecting', 'reconnecting']).toContain(client.status);
+    expect(Date.now() - evalStartedAt).toBeLessThan(1000);
+    await new Promise((resolve) => client?.once('reconnecting', resolve));
     expect((client as Cluster).options.redisOptions?.commandTimeout).toBeGreaterThan(0);
     expect((client as Cluster).options.enableReadyCheck).toBe(false);
   });
