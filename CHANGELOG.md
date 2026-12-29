@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.199.2](https://github.com/Altinn/dialogporten-frontend/compare/v1.199.1...v1.199.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **frontend:** keep the dialog address when parties load during a redirect ([#4985](https://github.com/Altinn/dialogporten-frontend/issues/4985)) ([4ffc073](https://github.com/Altinn/dialogporten-frontend/commit/4ffc073dd95dbc2a700a6ab7dd2d403329e124b3))
+
 ## [1.199.1](https://github.com/Altinn/dialogporten-frontend/compare/v1.199.0...v1.199.1) (2026-12-28)
 
 
