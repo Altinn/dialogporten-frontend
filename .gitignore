@@ -382,11 +382,15 @@ data/homepage/config/proxmox.yaml
 # built bicep modules
 .azure/infrastructure/main.json
 
-# Claude config
-.claude
+# Claude config, except the shared skills
+**/.claude/*
+!/.claude/skills/
 
-# .agents, used mainly by skills.sh
-.agents
+# .agents, used mainly by skills.sh, except links to the shared skills
+**/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/brukerinnsikt
 
 # Used by conductor and other kanban style AI agent tools
 .omc
