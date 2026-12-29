@@ -95,7 +95,7 @@ PostgreSQL  Redis     Dialogporten API
 - `packages/bff/src/auth/` - OIDC authentication flows
 - `packages/bff/src/migrations/` - TypeORM database migrations
 - `.azure/` - Bicep infrastructure code
-- `.agents/skills/` - Repo-defined agent skills (keep these up to date when relevant)
+- `.claude/skills/` - Repo-defined agent skills, linked from `.agents/skills/` (keep these up to date when relevant)
 
 ## Code Conventions
 
@@ -114,10 +114,12 @@ When adding or upgrading a dependency:
 - If it's also used in another package (or about to be), add it to the `catalog:` in `pnpm-workspace.yaml` and reference it as `"catalog:"` from every consumer.
 - To bump a shared version, edit the entry in `pnpm-workspace.yaml` — do not pin individual packages to a different version.
 
-## Agent Skills (`.agents/skills/`)
+## Agent Skills (`.claude/skills/`)
 
-- **Keep skills in sync when relevant**: If you change behavior/workflows that are described by an existing skill in `.agents/skills/<skill>/SKILL.md`, update that skill file so it matches the new reality.
-- **Only update what’s defined**: Only update skills that already exist in `.agents/skills/` (and/or are listed in `skills-lock.json`). Do not create new skills or new skill folders unless they are already defined in this repo or explicitly requested.
+- **`brukerinnsikt`**: Use it for questions about who the users are, how they use a feature, or whether a change affected usage. It turns the question into KQL for Application Insights and interprets the pasted result.
+- **One copy, all agents**: The files live in `.claude/skills/<skill>/`. Codex and other agents find them through a symlink in `.agents/skills/<skill>`. A new skill needs that symlink and an exception in `.gitignore`. Keep the text agent-neutral.
+- **Keep skills in sync when relevant**: If you change behavior/workflows that are described by an existing skill in `.claude/skills/<skill>/SKILL.md`, update that skill file so it matches the new reality.
+- **Only update what’s defined**: Only update skills that already exist in `.claude/skills/`. Do not create new skills or new skill folders unless they are already defined in this repo or explicitly requested.
 
 ## Mock Data for Testing
 
