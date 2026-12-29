@@ -1,6 +1,6 @@
 import type { PartyFieldsFragment } from 'bff-types-generated';
 import { useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useAuthenticatedQuery } from '../../auth/useAuthenticatedQuery.ts';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 import { updatePartyCookies } from '../../cookie.ts';
@@ -68,7 +68,8 @@ export const useParties = (): UsePartiesOutput => {
     false,
   );
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { shouldShowDeletedEntities } = useProfile();
   const [selectedGroup, setSelectedGroup] = useGlobalState<PartyGroup | null>(QUERY_KEYS.SELECTED_GROUP, null);
   const allOrganizationsSelected = selectedGroup === PartyGroups.ALL_COMPANIES;
@@ -81,8 +82,9 @@ export const useParties = (): UsePartiesOutput => {
 
   const handleChangSearchParams = (newParams: URLSearchParams) => {
     /* Compare against actual current URL to avoid redundant updates */
-    if (newParams.toString() !== new URLSearchParams(window.location.search).toString()) {
-      setSearchParams(newParams, { replace: true });
+    const { pathname, search } = window.location;
+    if (newParams.toString() !== new URLSearchParams(search).toString()) {
+      navigate({ pathname, search: newParams.toString() }, { replace: true });
     }
   };
 
@@ -97,7 +99,7 @@ export const useParties = (): UsePartiesOutput => {
   const setSelectedPartyIds = (partyIds: string[], group: PartyGroup | null) => {
     setSelectedGroup(group);
     const partyIsPerson = partyIds.some((partyId) => partyId.includes('person')) || isSelfIdentifiedUser;
-    const searchParamsString = searchParams.toString();
+    const searchParamsString = window.location.search;
 
     if (group) {
       const groupParams = createPartyParams(searchParamsString, FixedGlobalQueryParams.group, group);
@@ -192,14 +194,17 @@ export const useParties = (): UsePartiesOutput => {
     }
     setHasInitializedPartySelection(true);
 
+    // Navigation may have updated the browser URL before React Router renders it.
+    const currentParams = new URLSearchParams(window.location.search);
+
     // A group from the URL is only honored when it's currently a valid selection (enough selectable
     // members given the user's "show deleted" setting). Otherwise we fall through to the default
     // resolution below — gracefully, the same way an invalid party URN is ignored.
-    const groupFromQuery = getSelectedGroupFromQueryParams(searchParams);
+    const groupFromQuery = getSelectedGroupFromQueryParams(currentParams);
     if (groupFromQuery && isGroupValid(groupFromQuery)) {
       selectGroup(groupFromQuery);
     } else {
-      const partyFromQuery = getSelectedPartyFromQueryParams(searchParams);
+      const partyFromQuery = getSelectedPartyFromQueryParams(currentParams);
       const partyFromCookie = cookiePartyUuid ? partyGraph.partyByUuid.get(cookiePartyUuid) : undefined;
       // URL takes highest precedence
       const orgFromURL = partyFromQuery ? partyGraph.partyByUrn.get(partyFromQuery) : undefined;
