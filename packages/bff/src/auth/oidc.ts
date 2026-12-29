@@ -11,9 +11,10 @@ import type {
 import fp from 'fastify-plugin';
 import jwt from 'jsonwebtoken';
 import config from '../config.js';
+import { waitUntilReady } from '../createRedisClient.ts';
 import redisClient from '../redisClient.js';
 import { createInitSessionTokenVerifier } from './initSessionToken.ts';
-import { sessionKeyPrefix } from './sessionStore.ts';
+import { sessionKey } from './sessionStore.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -179,6 +180,8 @@ const plugin: FastifyPluginAsync = async (fastify) => {
     }
 
     try {
+      // ID-porten does not retry the front-channel iframe, so a failure here leaves the session valid until it expires.
+      await waitUntilReady(redisClient);
       const appSessionId = await redisClient.get(`idp-sid:${sid}`);
 
       if (!appSessionId) {
@@ -248,7 +251,7 @@ const plugin: FastifyPluginAsync = async (fastify) => {
         .replace(base64PaddingRE, '');
 
       const cookie = `arbeidsflate=${sessionId}.${signature}`;
-      const key = `${sessionKeyPrefix}${sessionId}`;
+      const key = sessionKey(sessionId, redisClient.isCluster);
       const saved = await redisClient.set(key, JSON.stringify(session), 'PX', ttl, 'NX');
       if (saved !== 'OK') {
         return reply.status(500).send({ error: 'Failed to initialize session' });

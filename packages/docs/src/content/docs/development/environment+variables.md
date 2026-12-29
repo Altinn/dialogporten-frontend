@@ -72,7 +72,9 @@ To add a variable, add it to the zod schema and the `config` object in `config.t
 | `OIDC_PLATFORM_URL` | Altinn's OIDC issuer, without `https://`. `/.well-known/openid-configuration` is appended |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | OIDC client |
 | `SESSION_SECRET` | Signs the `arbeidsflate` session cookie. At least 32 characters |
-| `REDIS_CONNECTION_STRING` | Sessions and caches |
+| `REDIS_CONNECTION_STRING` | Single Redis for sessions and caches (Azure Container Apps, local). Ignored when `REDIS_CLUSTER_HOST` is set |
+| `REDIS_CLUSTER_HOST`, `REDIS_CLUSTER_PORT` | Seed node of a Redis/Valkey cluster (port default `6379`). On DIS this is the `Cache` host `valkey-<name>.<namespace>.svc.cluster.local` |
+| `REDIS_CLUSTER_USERNAME`, `REDIS_CLUSTER_PASSWORD_FILE` | Cluster credentials. The password file is read for every new node connection, so a rotated password in the mounted `<name>-cache-auth` Secret needs no restart |
 | `AUTH_CONTEXT_COOKIE_DOMAIN` | Domain for the `altinnPersistentContext` cookie (language), which is shared with the rest of Altinn |
 | `ENABLE_INIT_SESSION_ENDPOINT` | Enables the test-only `/api/init-session`. Must be `false` in prod (see [ID Porten](../../notes/id-porten/id-porten/)) |
 | `PERSON_URN_ENC_KEYS` | Keys for encrypting person URNs (see [Person URN encryption](../../notes/person-urn-encryption/person-urn-encryption/)) |

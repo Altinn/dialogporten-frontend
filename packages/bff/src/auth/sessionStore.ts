@@ -1,13 +1,16 @@
 import type { SessionStore } from '@fastify/session';
 import type { Session } from 'fastify';
-import type { Redis } from 'ioredis';
+import type { Cluster, Redis } from 'ioredis';
 
 type Callback = Parameters<SessionStore['destroy']>[1];
 type CallbackSession = Parameters<SessionStore['get']>[1];
 type RedisSession = Session & { __redisSessionId?: string; initSessionVerified?: true };
 
-export const sessionKeyPrefix = 'sess:';
-export const revokedSessionKeyPrefix = 'sess-revoked:';
+// In a cluster, the braces make both keys of a session hash to the same slot, which the EVAL and MULTI below need.
+// A single Redis keeps the unbraced names so existing sessions survive the deploy.
+const keyId = (sessionId: string, cluster: boolean) => (cluster ? `{${sessionId}}` : sessionId);
+export const sessionKey = (sessionId: string, cluster = false) => `sess:${keyId(sessionId, cluster)}`;
+export const revokedSessionKey = (sessionId: string, cluster = false) => `sess-revoked:${keyId(sessionId, cluster)}`;
 const defaultTtlSeconds = 60 * 60 * 24;
 export const revokedSessionTtlSeconds = 2 * 60;
 
@@ -31,11 +34,15 @@ const settle = <T>(promise: Promise<T>, callback: (error: unknown, result?: T) =
 };
 
 export class RevocableRedisStore implements SessionStore {
-  constructor(private readonly redis: Redis) {}
+  private readonly cluster: boolean;
+
+  constructor(private readonly redis: Redis | Cluster) {
+    this.cluster = redis.isCluster === true;
+  }
 
   get(sessionId: string, callback: CallbackSession) {
     settle(
-      this.redis.get(sessionKeyPrefix + sessionId).then((data) => {
+      this.redis.get(sessionKey(sessionId, this.cluster)).then((data) => {
         if (!data) return null;
         const session = JSON.parse(data) as RedisSession;
         // Existing sessions created by the test route before token verification cannot be trusted.
@@ -59,8 +66,8 @@ export class RevocableRedisStore implements SessionStore {
         .eval(
           setUnlessRevokedScript,
           2,
-          sessionKeyPrefix + sessionId,
-          revokedSessionKeyPrefix + sessionId,
+          sessionKey(sessionId, this.cluster),
+          revokedSessionKey(sessionId, this.cluster),
           JSON.stringify(session),
           ttlSeconds,
           isPersisted ? 'XX' : 'NX',
@@ -77,11 +84,16 @@ export class RevocableRedisStore implements SessionStore {
   }
 
   destroy(sessionId: string, callback: Callback) {
+    // A cluster MULTI waits for the slot map even with the offline queue disabled, so logout would hang during an outage.
+    if (this.cluster && this.redis.status !== 'ready') {
+      callback(new Error('Session not destroyed: the Redis cluster is not ready'));
+      return;
+    }
     settle(
       this.redis
         .multi()
-        .set(revokedSessionKeyPrefix + sessionId, '1', 'EX', revokedSessionTtlSeconds)
-        .del(sessionKeyPrefix + sessionId)
+        .set(revokedSessionKey(sessionId, this.cluster), '1', 'EX', revokedSessionTtlSeconds)
+        .del(sessionKey(sessionId, this.cluster))
         .exec(),
       callback,
     );
