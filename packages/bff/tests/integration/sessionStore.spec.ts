@@ -26,7 +26,13 @@ const startStandaloneRedis = async (): Promise<StartedBackend> => {
     container = await new RedisContainer('redis:6.2-alpine').start();
     url = container.getConnectionUrl();
   }
-  const redis = new Redis(url);
+  const redis = createRedisClient({
+    connectionString: url,
+    clusterHost: '',
+    clusterPort: 6379,
+    clusterUsername: '',
+    clusterPasswordFile: '',
+  });
   return {
     redis,
     stop: async () => {
