@@ -7,7 +7,7 @@ const { load } = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock('@azure/app-configuration-provider', () => ({ load }));
 
 vi.mock('@altinn/dialogporten-node-logger', () => ({
-  logger: { warn: vi.fn(), error: vi.fn() },
+  logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
 const connectionString = 'Endpoint=https://example.azconfig.io;Id=test;Secret=test';
@@ -82,6 +82,7 @@ describe('GET /api/alert-banner', () => {
     expect(load).toHaveBeenCalledWith(connectionString, {
       selectors: [{ keyFilter: 'alertBanner.content.*' }],
       refreshOptions: { enabled: true, refreshIntervalInMs: 10_000 },
+      startupOptions: { timeoutInMs: 5_000 },
     });
     expect(appConfig.get).toHaveBeenCalledTimes(3);
     expect(appConfig.refresh).not.toHaveBeenCalled();
