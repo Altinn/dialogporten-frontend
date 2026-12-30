@@ -1,4 +1,4 @@
-import type { CountableDialogFieldsFragment, OrganizationFieldsFragment } from 'bff-types-generated';
+import type { OrganizationFieldsFragment } from 'bff-types-generated';
 import { describe, expect, it } from 'vitest';
 import { FilterCategory, getFilters, getServiceOwnerSearchWords } from './filters.tsx';
 
@@ -12,21 +12,19 @@ const makeOrg = (id: string, name: string): OrganizationFieldsFragment => ({
   contact: null,
 });
 
-const organizations = [makeOrg('ssb', 'Statistisk sentralbyrå'), makeOrg('nav', 'Arbeids- og velferdsetaten (NAV)')];
+const ssbOrg = makeOrg('ssb', 'Statistisk sentralbyrå');
+const navOrg = makeOrg('nav', 'Arbeids- og velferdsetaten (NAV)');
 
 const matchesQuery = (searchWords: string[], query: string): boolean =>
   searchWords.some((word) => word.toLowerCase().includes(query.trim().toLowerCase()));
 
 describe('getServiceOwnerSearchWords', () => {
   it('includes the org code alongside the localized name', () => {
-    expect(getServiceOwnerSearchWords(organizations[0], 'Statistisk sentralbyrå')).toEqual([
-      'Statistisk sentralbyrå',
-      'ssb',
-    ]);
+    expect(getServiceOwnerSearchWords(ssbOrg, 'Statistisk sentralbyrå')).toEqual(['Statistisk sentralbyrå', 'ssb']);
   });
 
   it('deduplicates when the name falls back to the org code', () => {
-    expect(getServiceOwnerSearchWords(organizations[0], 'ssb')).toEqual(['ssb']);
+    expect(getServiceOwnerSearchWords(ssbOrg, 'ssb')).toEqual(['ssb']);
   });
 
   it('skips empty values', () => {
@@ -34,15 +32,29 @@ describe('getServiceOwnerSearchWords', () => {
   });
 });
 
-describe('service owner filter search', () => {
-  const getOrgItems = () => {
+describe('service owner filter', () => {
+  const getOrgItems = (orgs: string[] = []) => {
     const filters = getFilters({
-      allDialogs: [] as CountableDialogFieldsFragment[],
-      allOrganizations: organizations,
+      filterSuggestions: { orgs },
+      allOrganizations: [navOrg, ssbOrg],
       viewType: 'inbox',
     });
     return filters.find((filter) => filter.name === FilterCategory.ORG)?.items ?? [];
   };
+
+  it('lists senders from loaded dialogs first and keeps the remaining senders available', () => {
+    expect(getOrgItems(['ssb'])).toMatchObject([
+      { value: 'ssb', groupId: 'most-relevant' },
+      { value: 'nav', groupId: 'service-owners' },
+    ]);
+  });
+
+  it('keeps all senders in a single group when there are no suggestions', () => {
+    expect(getOrgItems()).toMatchObject([
+      { value: 'nav', groupId: 'service-owners' },
+      { value: 'ssb', groupId: 'service-owners' },
+    ]);
+  });
 
   it('matches on org code when the name does not contain the query', () => {
     const ssb = getOrgItems().find((item) => item.value === 'ssb');

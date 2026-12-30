@@ -1,13 +1,8 @@
 import type { FilterState } from '@altinn/altinn-components';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
-import type {
-  DialogStatus,
-  GetAllDialogsForPartiesQuery,
-  SearchDialogFieldsFragment,
-  SystemLabel,
-} from 'bff-types-generated';
+import { keepPreviousData } from '@tanstack/react-query';
+import type { DialogStatus, GetAllDialogsForPartiesQuery, SystemLabel } from 'bff-types-generated';
 import i18n from 'i18next';
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { useAuthenticatedInfiniteQuery } from '../../auth/useAuthenticatedInfiniteQuery.tsx';
 import { QUERY_KEYS } from '../../constants/queryKeys.ts';
 import { useFeatureFlag } from '../../featureFlags/useFeatureFlag.ts';
@@ -16,9 +11,10 @@ import { normalizeFilterDefaults, removeUndefinedValues } from '../../pages/Inbo
 import type { InboxItemInput } from '../../pages/Inbox/InboxItemInput.ts';
 import { useOrganizations } from '../../pages/Inbox/useOrganizations.ts';
 import { useProfile } from '../../pages/Profile/useProfile.tsx';
-import { getPartyIds, mapDialogToInboxItems, mergeDialogItems } from '../../utils/dialog.ts';
+import { getPartyIds, mapDialogToInboxItems } from '../../utils/dialog.ts';
 import { buildOrganizationMap } from '../../utils/organizations.ts';
 import { graphQLSDK } from '../queries.ts';
+import { type InboxFilterSuggestions, useInboxFilterSuggestions } from './useInboxFilterSuggestions.ts';
 import { useParties } from './useParties.ts';
 
 /* Number of max parties used to fetch dialogs with party input param from Dialogporten */
@@ -63,6 +59,7 @@ interface UseDialogsProps {
 
 interface UseDialogsOutput {
   dialogs: InboxItemInput[];
+  filterSuggestions: InboxFilterSuggestions;
   isLoading: boolean;
   isError: boolean;
   fetchNextPage: () => void;
@@ -80,7 +77,7 @@ export const useDialogs = ({
   filterState,
   search,
   serviceResources = [],
-  partyIdsOverride = [],
+  partyIdsOverride,
 }: UseDialogsProps): UseDialogsOutput => {
   const { organizations } = useOrganizations();
   const disableFlipNamesPatch = useFeatureFlag<boolean>('dialogporten.disableFlipNamesPatch');
@@ -100,7 +97,7 @@ export const useDialogs = ({
     return isGroupSelected ? withoutDeletedSubParties.filter((party) => !party.isDeleted) : withoutDeletedSubParties;
   }, [selectedParties, isGroupSelected, shouldShowDeletedEntities]);
 
-  const isPartyIdsOverridden = partyIdsOverride.length > 0;
+  const isPartyIdsOverridden = !!partyIdsOverride?.length;
   const partyIds = useMemo(
     () => (isPartyIdsOverridden ? partyIdsOverride : getPartyIds(partiesToUse)),
     [isPartyIdsOverridden, partyIdsOverride, partiesToUse],
@@ -129,9 +126,7 @@ export const useDialogs = ({
     searchQuery: search,
   });
 
-  const queryClient = useQueryClient();
   const queryVariableKey = removeUndefinedValues(queryVariables);
-  const previousPartyIdsRef = useRef<string[]>([]);
 
   const { data, isLoading, isFetching, isError, fetchNextPage, isFetchingNextPage, isPlaceholderData } =
     useAuthenticatedInfiniteQuery<GetAllDialogsForPartiesQuery>({
@@ -162,50 +157,9 @@ export const useDialogs = ({
       placeholderData: keepPreviousData,
     });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-merge the recommendations cache only when new pages arrive
-  useEffect(() => {
-    if (!data) return;
-
-    const partyIds = selectedParties.map((party) => party.party);
-    const selectedPartiesChanged =
-      !previousPartyIdsRef.current.length || partyIds.join(',') !== previousPartyIdsRef.current.join(',');
-    const currentData = queryClient.getQueryData<GetAllDialogsForPartiesQuery>([
-      QUERY_KEYS.DIALOGS_FOR_RECOMMENDATIONS,
-    ]);
-    const allNewItems: SearchDialogFieldsFragment[] =
-      data.pages.flatMap((page) => page.searchDialogs?.items ?? []) ?? [];
-
-    if (selectedPartiesChanged) {
-      queryClient.setQueryData<GetAllDialogsForPartiesQuery>([QUERY_KEYS.DIALOGS_FOR_RECOMMENDATIONS], {
-        searchDialogs: {
-          items: allNewItems,
-          hasNextPage: false,
-          continuationToken: null,
-        },
-      });
-    } else if (allNewItems.length === 0) {
-      return;
-    } else {
-      const existingItems: SearchDialogFieldsFragment[] =
-        !selectedPartiesChanged && currentData?.searchDialogs?.items
-          ? (currentData.searchDialogs.items as SearchDialogFieldsFragment[])
-          : [];
-
-      const mergedItems = mergeDialogItems(existingItems, allNewItems);
-      const hasNextPage = data.pages[data.pages.length - 1]?.searchDialogs?.hasNextPage ?? false;
-
-      queryClient.setQueryData<GetAllDialogsForPartiesQuery>([QUERY_KEYS.DIALOGS_FOR_RECOMMENDATIONS], {
-        searchDialogs: {
-          items: mergedItems,
-          hasNextPage,
-          continuationToken: null,
-        },
-      });
-    }
-    previousPartyIdsRef.current = partyIds;
-  }, [data, selectedParties]);
-
   const content = useMemo(() => data?.pages.flatMap((page) => page.searchDialogs?.items ?? []) ?? [], [data]);
+  const isCurrentResult = isQueryEnabled && !isPlaceholderData;
+  const filterSuggestions = useInboxFilterSuggestions(partyIds, isCurrentResult ? content : undefined);
   const orgMap = useMemo(() => buildOrganizationMap(organizations), [organizations]);
   const dialogs = useMemo(
     () => mapDialogToInboxItems(content, partyGraph, orgMap, format, disableFlipNamesPatch),
@@ -213,7 +167,7 @@ export const useDialogs = ({
   );
   /*  isFetching && isPlaceholderData is used to determine if we are fetching the initial data for the query key */
   const isActuallyLoading = isLoading || (isFetching && isPlaceholderData);
-  const firstSearchPage = isQueryEnabled && !isPlaceholderData ? data?.pages[0]?.searchDialogs : undefined;
+  const firstSearchPage = isCurrentResult ? data?.pages[0]?.searchDialogs : undefined;
   const firstPageDialogCount = firstSearchPage?.items?.length;
   const firstPageHasNextPage = firstSearchPage?.hasNextPage ?? false;
   const firstPage = useMemo(
@@ -229,6 +183,7 @@ export const useDialogs = ({
     isError,
     fetchNextPage,
     dialogs,
+    filterSuggestions,
     hasNextPage: isQueryEnabled ? (data?.pages?.[data?.pages.length - 1]?.searchDialogs?.hasNextPage ?? false) : false,
     isFetchingNextPage,
     isQueryEnabled,

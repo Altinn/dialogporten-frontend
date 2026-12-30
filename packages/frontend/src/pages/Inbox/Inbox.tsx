@@ -221,6 +221,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
 
   const {
     dialogs,
+    filterSuggestions,
     isLoading: isLoadingDialogs,
     isError: isErrorDialogs,
     fetchNextPage,
@@ -236,7 +237,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
     filterState,
     search: validSearchString,
     serviceResources: selectedServices,
-    partyIdsOverride: partyIdsOverride?.length ? partyIdsOverride : [],
+    partyIdsOverride,
   });
 
   const { bookmarkModalProps, openSaveModal, openEditModal } = useBookmarkModal({
@@ -270,7 +271,7 @@ export const Inbox = ({ viewType }: InboxProps) => {
     onDismiss: onCloseBulkMode,
   });
 
-  const { filters, getFilterLabel } = useFilters({ viewType });
+  const { filters, getFilterLabel } = useFilters({ viewType, filterSuggestions });
 
   usePageTitle({
     baseTitle: viewType,

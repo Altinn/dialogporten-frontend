@@ -7,7 +7,7 @@ export const QUERY_KEYS = {
   SELECTED_GROUP: 'selectedGroup',
   SEARCH_DIALOGS: 'searchDialogs',
   DIALOGS: 'dialogs',
-  DIALOGS_FOR_RECOMMENDATIONS: 'dialogsForRecommendations',
+  INBOX_FILTER_SUGGESTIONS: 'inboxFilterSuggestions',
   MAIN_CONTENT_REFERENCE: 'mainContentReference',
   SAVED_SEARCHES: 'savedSearches',
   PROFILE: 'profile',

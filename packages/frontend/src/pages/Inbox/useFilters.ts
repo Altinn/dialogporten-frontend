@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { markServiceSearchUsed, trackServiceFilterClose } from '../../analytics/serviceFilterClose.ts';
 import type { InboxViewType } from '../../api/hooks/useDialogs.tsx';
-import { useDialogsForRecommendations } from '../../api/hooks/useDialogsForRecommendations.tsx';
+import type { InboxFilterSuggestions } from '../../api/hooks/useInboxFilterSuggestions.ts';
 import { usePartyCount } from '../../api/hooks/usePartiesSelectors.ts';
 import { useFilterServiceResources } from '../../api/hooks/useServiceResource.ts';
 import { useDateFnsLocale } from '../../i18n/useDateFnsLocale.tsx';
@@ -23,11 +23,11 @@ interface UseFiltersOutput {
 
 interface UseFiltersProps {
   viewType: InboxViewType;
+  filterSuggestions: InboxFilterSuggestions;
 }
 
-export const useFilters = ({ viewType }: UseFiltersProps): UseFiltersOutput => {
+export const useFilters = ({ viewType, filterSuggestions }: UseFiltersProps): UseFiltersOutput => {
   const { t } = useTranslation();
-  const dialogsForRecommendations = useDialogsForRecommendations();
   const { locale } = useDateFnsLocale();
   const { organizations } = useOrganizations();
   const [hasOpenedServiceFilter, setHasOpenedServiceFilter] = useState(false);
@@ -83,12 +83,12 @@ export const useFilters = ({ viewType }: UseFiltersProps): UseFiltersOutput => {
   const filters: FilterProps[] = useMemo(
     () =>
       getFilters({
-        allDialogs: dialogsForRecommendations,
+        filterSuggestions,
         allOrganizations: organizations,
         viewType,
         prebuiltServiceFilter: serviceFilter,
       }),
-    [dialogsForRecommendations, organizations, viewType, serviceFilter],
+    [filterSuggestions, organizations, viewType, serviceFilter],
   );
 
   const getFilterLabel = useCallback(

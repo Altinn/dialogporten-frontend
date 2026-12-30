@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import type { PartyFieldsFragment } from 'bff-types-generated';
 import { useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -16,6 +17,7 @@ import { useGlobalState } from '../../useGlobalState.ts';
 import { buildPartyGraph, EMPTY_PARTY_GRAPH, type PartyGraph } from '../../utils/partyGraph.ts';
 import { partiesQueryOptions } from './partiesQuery.ts';
 import { MAX_DIALOG_PARTY_SIZE } from './useDialogs.tsx';
+import { clearInboxFilterSuggestions } from './useInboxFilterSuggestions.ts';
 
 export type ProfileType = 'company' | 'person' | 'neutral';
 export type SelfIdentifiedUserType = 'None' | 'Email';
@@ -62,6 +64,7 @@ const createPartyParams = (searchParamString: string, key: string, value: string
 };
 
 export const useParties = (): UsePartiesOutput => {
+  const queryClient = useQueryClient();
   const [cookiePartyUuid] = useGlobalState(QUERY_KEYS.ALTINN_COOKIE, '');
   const [hasInitializedPartySelection, setHasInitializedPartySelection] = useGlobalState(
     QUERY_KEYS.HAS_INITIALIZED_PARTY_SELECTION,
@@ -91,9 +94,13 @@ export const useParties = (): UsePartiesOutput => {
   const { data, isLoading, isSuccess, isError } = useAuthenticatedQuery<PartyFieldsFragment[]>(partiesQueryOptions);
 
   const handleSetSelectedParties = (parties: PartyFieldsFragment[] | null) => {
-    if (parties?.length) {
-      setSelectedParties(parties);
+    if (!parties?.length) return;
+
+    const nextIds = new Set(parties.map(({ party }) => party));
+    if (nextIds.size !== selectedParties.length || selectedParties.some(({ party }) => !nextIds.has(party))) {
+      clearInboxFilterSuggestions(queryClient);
     }
+    setSelectedParties(parties);
   };
 
   const setSelectedPartyIds = (partyIds: string[], group: PartyGroup | null) => {
