@@ -14,7 +14,6 @@ import {
   MenuHamburgerIcon,
 } from '@navikt/aksel-icons';
 import {
-  type CountableDialogFieldsFragment,
   DialogStatus,
   type GetAllDialogsForPartiesQueryVariables,
   type OrganizationFieldsFragment,
@@ -37,6 +36,7 @@ import {
 import type { Locale } from 'date-fns/locale';
 import { t } from 'i18next';
 import type { InboxViewType } from '../../api/hooks/useDialogs.tsx';
+import type { InboxFilterSuggestions } from '../../api/hooks/useInboxFilterSuggestions.ts';
 import { buildOrganizationMap, getOrganization, type OrganizationLookup } from '../../utils/organizations.ts';
 
 interface ServiceFilterProps {
@@ -184,11 +184,10 @@ export const getServiceOwnerSearchWords = (org: OrganizationFieldsFragment, titl
 };
 
 const createServiceOwnerFilter = (
-  allDialogs: CountableDialogFieldsFragment[],
+  suggestedOrgIds: ReadonlySet<string>,
   allOrganizations: OrganizationFieldsFragment[],
   orgLookup: OrganizationLookup,
 ): FilterProps => {
-  const mostRelevantOrgs = new Set(allDialogs.map((d) => d.org));
   return {
     id: FilterCategory.ORG,
     icon: MenuHamburgerIcon,
@@ -200,7 +199,7 @@ const createServiceOwnerFilter = (
     removable: true,
     groups: {
       'service-owners': {
-        title: mostRelevantOrgs.size ? '' : t('filter_bar.group.choose_sender'),
+        title: suggestedOrgIds.size ? '' : t('filter_bar.group.choose_sender'),
       },
       selected: {},
       'most-relevant': {
@@ -218,20 +217,12 @@ const createServiceOwnerFilter = (
           value: orgId,
           role: 'checkbox',
           searchWords: getServiceOwnerSearchWords(org, title),
-          groupId: mostRelevantOrgs.has(orgId) ? 'most-relevant' : 'service-owners',
+          groupId: suggestedOrgIds.has(orgId) ? 'most-relevant' : 'service-owners',
         };
       })
       .sort((a, b) => {
-        const groupOrder: Record<string, number> = {
-          'most-relevant': 0,
-          'service-owners': 1,
-        };
-        const ga = groupOrder[a.groupId] ?? Number.MAX_SAFE_INTEGER;
-        const gb = groupOrder[b.groupId] ?? Number.MAX_SAFE_INTEGER;
-
-        if (ga !== gb) return ga - gb;
-
-        return (a.title ?? '').localeCompare(b.title ?? '', undefined, { sensitivity: 'base' });
+        if (a.groupId !== b.groupId) return a.groupId === 'most-relevant' ? -1 : 1;
+        return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
       }),
   };
 };
@@ -453,29 +444,27 @@ export const createServiceFilter = ({
 };
 
 /**
- * Generates filters with suggestions, including count of available items.
- * Counts are calculated across ALL views, not just the current view.
+ * Generates the toolbar filters for a view.
  *
- * @param allDialogs - All dialogs from all views for accurate counting
- * @param allOrganizations
- * @param viewType
- * @param orgsFromSearchState
- * @returns {Array} - The array of filter settings.
+ * @param filterSuggestions - Suggestions collected from dialogs loaded for the current party selection
+ * @param allOrganizations - Service owners to choose from
+ * @param viewType - Decides which filters are included
+ * @param prebuiltServiceFilter - Service filter to append, if any
+ * @returns The filters that have something to choose from. The service filter is kept even when it is empty.
  */
-
 export const getFilters = ({
-  allDialogs,
+  filterSuggestions,
   allOrganizations,
   viewType,
   prebuiltServiceFilter,
 }: {
-  allDialogs: CountableDialogFieldsFragment[];
+  filterSuggestions: InboxFilterSuggestions;
   allOrganizations: OrganizationFieldsFragment[];
   viewType: InboxViewType;
   prebuiltServiceFilter?: FilterProps;
 }): ToolbarFilterProps['filters'] => {
-  const orgLookup = buildOrganizationMap(allOrganizations ?? []);
-  const senderOrgFilter = createServiceOwnerFilter(allDialogs, allOrganizations ?? [], orgLookup);
+  const orgLookup = buildOrganizationMap(allOrganizations);
+  const senderOrgFilter = createServiceOwnerFilter(new Set(filterSuggestions.orgs), allOrganizations ?? [], orgLookup);
   const statusFilter = createStatusFilter();
   const systemLabelFilter = createSystemLabelFilter();
   const isContentSeenFilter = createIsContentSeenFilter();
@@ -499,9 +488,7 @@ export const getFilters = ({
     filters.push(prebuiltServiceFilter);
   }
 
-  return filters.filter((filter) => {
-    return filter.name === FilterCategory.SERVICE ? true : filter.items?.length > 0;
-  });
+  return filters.filter((filter) => filter.name === FilterCategory.SERVICE || filter.items?.length > 0);
 };
 
 export const readFiltersFromURLQuery = (query: string): FilterState => {
